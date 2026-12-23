@@ -150,9 +150,12 @@
   </div>
   <h3>For laptop and PC – download and double-click</h3>
   <div class="downloads">
-    <a class="download" href="https://github.com/Palmstroemen/Photovoting/releases/latest/download/Photovoting-Windows.zip"><b>⊞ Windows</b><span>Windows 10 and 11 · ZIP with Photovoting.exe</span></a>
-    <a class="download" href="https://github.com/Palmstroemen/Photovoting/releases/latest/download/Photovoting-macOS.zip"><b>🍎 Mac</b><span>macOS · ZIP with Photovoting.app</span></a>
-    <a class="download zweit" href="https://github.com/Palmstroemen/Photovoting/releases/latest/download/Photovoting-Linux.tar.gz"><b>🐧 Linux</b><span>64-bit · a single program file</span></a>
+    <a class="download" href="https://github.com/Palmstroemen/Photovoting/releases/latest/download/Photovoting-Windows.zip"><span class="symbol">⊞</span><b>Windows</b><span>Windows 10 and 11<br>Photovoting.exe</span></a>
+    <a class="download" href="https://github.com/Palmstroemen/Photovoting/releases/latest/download/Photovoting-macOS.zip"><span class="symbol">🍎</span><b>Mac</b><span>macOS<br>Photovoting.app</span></a>
+    <div class="download-neben">
+      <a class="download zweit" href="https://github.com/Palmstroemen/Photovoting/releases/latest/download/Photovoting-Linux.tar.gz"><span class="symbol">🐧</span><b>Linux</b><span>64-bit<br>a single program file</span></a>
+      <small><a href="#docker">or with Docker</a></small>
+    </div>
   </div>
   <ol class="schritte-klein">
     <li>Download, unzip and start <b>Photovoting</b>.</li>
@@ -165,7 +168,7 @@
       <b>Windows:</b> “Windows protected your PC” → “More info” → “Run anyway”.
       <b>Mac:</b> right-click Photovoting → “Open” → “Open”. If the firewall asks, allow “Private networks” –
       otherwise the phones can't find the computer.</p></details>
-  <details><summary>On a NAS or Linux server (Docker)</summary>
+  <details id="docker"><summary>On a NAS or Linux server (Docker)</summary>
     <p class="leise">Runs around the clock without a laptop switched on.</p>
     <pre>git clone https://github.com/Palmstroemen/Photovoting.git photovoting
 cd photovoting
@@ -184,5 +187,8 @@ docker compose up -d</pre>
   <span>Sample photos: <a href="https://unsplash.com">Unsplash</a> · <a href="../impressum.html">Legal notice</a></span>
 </div></footer>
 
+<script>/* aufklappen, wenn über #docker angesprungen */
+function aufklappen() { const d = document.getElementById(location.hash.slice(1)); if (d && d.tagName === "DETAILS") d.open = true; }
+addEventListener("hashchange", aufklappen); aufklappen();</script>
 </body>
 </html>

@@ -139,12 +139,17 @@ footer .innen { display: flex; flex-wrap: wrap; gap: 14px 28px; justify-content:
 footer a { color: var(--leise); }
 
 /* Downloads */
-.downloads { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 26px 0 10px; }
-.download { display: flex; flex-direction: column; gap: 4px; padding: 20px 22px; border-radius: 18px; text-decoration: none;
-  background: var(--akzent); color: #1a1406; }
-.download b { font-size: 20px; }
-.download span { font-size: 14px; opacity: .8; }
+.downloads { display: flex; flex-wrap: wrap; gap: 16px; margin: 24px 0 10px; }
+.download { width: 168px; aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 6px; padding: 14px; border-radius: 20px; text-decoration: none; text-align: center;
+  background: var(--akzent); color: #1a1406; transition: transform .15s; }
+.download:hover { transform: translateY(-3px); }
+.download .symbol { font-size: 38px; line-height: 1; }
+.download b { font-size: 19px; }
+.download span { font-size: 13px; line-height: 1.35; opacity: .8; }
 .download.zweit { background: var(--flaeche2); color: var(--tinte); border: 1px solid var(--rand); }
+.download-neben { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.download-neben small { font-size: 14px; }
 .schritte-klein { counter-reset: s; list-style: none; padding: 0; margin: 22px 0; display: grid; gap: 10px; }
 .schritte-klein li { counter-increment: s; position: relative; padding-left: 42px; min-height: 28px; }
 .schritte-klein li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 28px; height: 28px;
@@ -153,4 +158,3 @@ footer a { color: var(--leise); }
 details { background: var(--flaeche); border: 1px solid var(--rand); border-radius: 16px; padding: 16px 20px; margin-top: 14px; }
 details summary { cursor: pointer; font-weight: 650; }
 details p, details pre { margin-bottom: 0; }
-@media (max-width: 760px) { .downloads { grid-template-columns: 1fr; } }
