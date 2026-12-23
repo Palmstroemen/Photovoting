@@ -19,7 +19,7 @@ Fertige Programmdateien hängen an jeder [Release](https://github.com/Palmstroem
 Hinweise: Die Programme sind (noch) nicht signiert. Windows zeigt „Der Computer wurde durch Windows geschützt“ →
 „Weitere Informationen“ → „Trotzdem ausführen“. macOS: beim ersten Mal Rechtsklick auf die App → „Öffnen“. Fragt die
 Firewall, „Private Netzwerke“ erlauben. Daten (Bewertungen, Zwischenspeicher) liegen im Benutzerordner:
-Windows `%APPDATA%\\Photovoting`, macOS `~/Library/Application Support/Photovoting`, Linux `~/.local/share/photovoting`.
+Windows `%APPDATA%\Photovoting`, macOS `~/Library/Application Support/Photovoting`, Linux `~/.local/share/photovoting`.
 
 Aus dem Quellcode: `python -m photovoting laptop` (braucht `aiohttp pillow pillow-heif segno imageio-ffmpeg` und Tk).
 Gebaut wird mit PyInstaller (`paket/photovoting.spec`, Bauvorgang in `.github/workflows/`).

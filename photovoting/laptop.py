@@ -227,6 +227,55 @@ class Steuerung:
         os._exit(0)
 
 
+def selbsttest() -> int:
+    """Prüft die fertige Programmdatei ohne Fenster: Testfotos und -video anlegen, Server starten, Katalog und
+    Fernseher-Seite prüfen. Ergebnis in selbsttest.txt im aktuellen Ordner; Rückgabewert 0 = in Ordnung."""
+    import tempfile
+    import time
+    import urllib.request
+    from PIL import Image
+    from . import programme
+    zeilen, ok = [], True
+    def notiere(text):
+        zeilen.append(text)
+    try:
+        basis = Path(tempfile.mkdtemp(prefix="pv-selbsttest-"))
+        fotos = basis / "Fotos" / "2025-07 Urlaub"
+        fotos.mkdir(parents=True)
+        for i, farbe in enumerate(((200, 120, 60), (60, 120, 200))):
+            Image.new("RGB", (1200, 800), farbe).save(fotos / f"2025-07-1{i} 10.00.00 Test.jpg")
+        r = subprocess.run([programme.ffmpeg(), "-v", "error", "-f", "lavfi", "-i", "testsrc=size=320x240:rate=10:duration=2",
+                            "-metadata", "creation_time=2025-07-12T09:00:00Z", "-pix_fmt", "yuv420p", str(fotos / "VID_test.mp4")],
+                           capture_output=True, text=True, timeout=120)
+        notiere(f"ffmpeg: {programme.ffmpeg()} -> {'ok' if r.returncode == 0 else r.stderr[:200]}")
+        port = freier_port(8180, 8199)
+        st = Steuerung.__new__(Steuerung)
+        st.port, st.raum, st.daten = port, None, basis / "daten"
+        st.daten.mkdir()
+        threading.Thread(target=st._server, args=(basis / "Fotos",), daemon=True).start()
+        for _ in range(90):
+            time.sleep(1)
+            if st.raum and st.raum.bestand.katalog.stand.get("gelistet") and not st.raum.bestand.katalog.stand.get("offen"):
+                break
+        stand = st.raum.bestand.katalog.stand if st.raum else {}
+        notiere(f"Katalog: {stand}")
+        ok &= stand.get("gelistet") == 3
+        code = urllib.request.urlopen(f"http://127.0.0.1:{port}/tv", timeout=20).status
+        notiere(f"Fernseher-Seite: {code}")
+        ok &= code == 200
+        import sqlite3
+        video = sqlite3.connect(st.daten / "photovoting.db").execute(
+            "SELECT aufnahme, breite, hoehe, dauer FROM dateien WHERE art='video'").fetchall()
+        notiere(f"Video: {video}")
+        ok &= bool(video) and video[0][3] is not None
+    except Exception as e:
+        ok = False
+        notiere(f"Fehler: {type(e).__name__}: {e}")
+    notiere("ERGEBNIS: " + ("OK" if ok else "FEHLER"))
+    Path("selbsttest.txt").write_text("\n".join(zeilen) + "\n", encoding="utf-8")
+    return 0 if ok else 1
+
+
 def neu_starten():
     if getattr(sys, "frozen", False):
         befehl = [sys.executable] + sys.argv[1:]

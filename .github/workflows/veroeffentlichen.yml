@@ -58,7 +58,7 @@ jobs:
         include:
           - os: windows-latest
             datei: Photovoting-Windows.zip
-          - os: macos-14
+          - os: macos-latest
             datei: Photovoting-macOS.zip
           - os: ubuntu-22.04
             datei: Photovoting-Linux.tar.gz
@@ -72,6 +72,16 @@ jobs:
         run: python -m pip install pyinstaller aiohttp pillow pillow-heif segno imageio-ffmpeg
       - name: Bauen
         run: pyinstaller --noconfirm --distpath dist --workpath build paket/photovoting.spec
+      - name: Selbsttest der fertigen Programmdatei
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Windows) ./dist/Photovoting.exe selbsttest; code=$? ;;
+            macOS)   ./dist/Photovoting.app/Contents/MacOS/Photovoting selbsttest; code=$? ;;
+            *)       ./dist/Photovoting selbsttest; code=$? ;;
+          esac
+          cat selbsttest.txt || true
+          exit $code
       - name: Packen (Windows)
         if: runner.os == 'Windows'
         run: Compress-Archive -Path dist/Photovoting.exe -DestinationPath ${{ matrix.datei }}
