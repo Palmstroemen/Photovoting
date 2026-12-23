@@ -1,0 +1,14 @@
+{
+  "datum": "2026-12-23",
+  "neu": {
+    "de": [
+      "„Wunsch oder Fehler melden“ funktioniert jetzt: Meldungen kommen als Ticket bei den Entwicklern an, das Handy zeigt die Ticketnummer.",
+      "Eigene Adressen für Update-Prüfung und Feedback lassen sich über PV_UPDATE_URL und PV_FEEDBACK_URL einstellen."
+    ],
+    "en": [
+      "“Report a wish or bug” now works: messages arrive as a ticket with the developers, the phone shows the ticket number.",
+      "Custom addresses for the update check and feedback can be set via PV_UPDATE_URL and PV_FEEDBACK_URL."
+    ]
+  },
+  "tickets": {}
+}
