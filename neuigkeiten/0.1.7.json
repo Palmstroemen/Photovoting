@@ -1,0 +1,16 @@
+{
+  "datum": "2026-12-24",
+  "neu": {
+    "de": [
+      "Ordnerwahl und Quiz zeigen jetzt auch Fotos ohne eingebettetes Vorschaubild – die Vorschau entsteht beim ersten Abruf.",
+      "Serien-Duell: Hochkant-Bilder werden in älteren Safari-Versionen nicht mehr verzerrt.",
+      "Laptop-Fassung: Der Firewall-Hinweis verschwindet dauerhaft, sobald sich ein Handy verbunden hat."
+    ],
+    "en": [
+      "Folder selection and quiz now also show photos without an embedded thumbnail – the preview is made on first use.",
+      "Series duel: portrait photos are no longer stretched in older Safari versions.",
+      "Laptop version: the firewall hint disappears for good once a phone has connected."
+    ]
+  },
+  "tickets": {}
+}

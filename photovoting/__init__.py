@@ -1,2 +1,2 @@
 """Photovoting: Familien-Diaschau, bei der alle mit dem Handy bewerten."""
-__version__ = "0.1.6"
+__version__ = "0.1.7"
