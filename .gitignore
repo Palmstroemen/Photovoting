@@ -1,0 +1,11 @@
+daten/
+.env
+__pycache__/
+# nur lokal: Strategie, eigener Betrieb, Projektverwaltung (SEITON)
+PRODUKT-FAHRPLAN.md
+VISION-DIASCHAU.md
+METHODEN.md
+BETRIEB-LOKAL.md
+0_Admin/
+.seiton/
+.TagsHere.json

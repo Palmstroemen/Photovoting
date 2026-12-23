@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#111113">
+<title data-i18n="app.titel">Diaschau</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/favicon.svg">
+<style>
+  :root { --tinte: #f4f1ea; --leise: rgba(244,241,234,.6); --grund: #111113; --flaeche: #1e1e22; --akzent: #e8b04a;
+    --herz: #e5486a; --ja: #3fae6a; --nein: #8a8a92; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--grund); color: var(--tinte); overscroll-behavior: none;
+    font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 17px; }
+  body { display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; }
+  header { display: flex; align-items: center; gap: 10px; padding: 12px 16px; padding-top: max(12px, env(safe-area-inset-top)); }
+  header .wer { flex: 1; font-size: 15px; color: var(--leise); }
+  header button { background: none; border: 0; color: var(--tinte); font-size: 26px; padding: 4px 8px; }
+  main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .seite { display: none; flex: 1; flex-direction: column; min-height: 0; }
+  .seite.an { display: flex; }
+  button.gross { width: 100%; font-size: 19px; padding: 16px; border-radius: 14px; border: 0; background: var(--akzent);
+    color: #1a1406; font-weight: 600; }
+  button.zweit { background: var(--flaeche); color: var(--tinte); font-weight: 500; }
+
+  /* Anmelden */
+  #anmelden { justify-content: center; padding: 28px; gap: 18px; }
+  #anmelden h1 { font-size: 30px; font-weight: 600; }
+  #anmelden p { color: var(--leise); line-height: 1.45; }
+  #anmelden input { font-size: 22px; padding: 14px 16px; border-radius: 14px; border: 1px solid #333; background: var(--flaeche);
+    color: var(--tinte); width: 100%; }
+
+  /* Auswahl */
+  #auswahl { padding: 0 16px 16px; gap: 12px; }
+  #auswahl .kopf { display: flex; align-items: center; gap: 10px; }
+  #auswahl .kopf button { background: var(--flaeche); border: 0; color: var(--tinte); border-radius: 10px; font-size: 20px;
+    width: 44px; height: 44px; flex: none; }
+  #auswahl h2 { font-size: 24px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #liste { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 8px; }
+  .zeile { display: flex; align-items: center; gap: 12px; background: var(--flaeche); border-radius: 14px; padding: 8px; }
+  .zeile .bild { width: 64px; height: 64px; border-radius: 10px; background: #2a2a30 center/cover; flex: none; }
+  .zeile .text { flex: 1; min-width: 0; }
+  .zeile .text b { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .zeile .text span { font-size: 14px; color: var(--leise); }
+  .zeile .play { width: 46px; height: 46px; border-radius: 50%; border: 0; background: rgba(232,176,74,.18); color: var(--akzent);
+    font-size: 18px; flex: none; }
+
+  /* Show */
+  #show { padding: 0 14px 14px; gap: 10px; }
+  #info { font-size: 14px; color: var(--leise); text-align: center; min-height: 18px; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; }
+  #buehne { flex: 1; position: relative; min-height: 0; touch-action: none; }
+  #karte { position: absolute; inset: 0; border-radius: 20px; background: #000 center/contain no-repeat; box-shadow: 0 10px 40px rgba(0,0,0,.5);
+    will-change: transform; overflow: hidden; }
+  #karte.flug { transition: transform .35s ease-in, opacity .35s ease-in; }
+  /* Zoom mit zwei Fingern: Bild in voller Größe über der Karte */
+  #zoombild { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: none; background: #000;
+    transform-origin: 0 0; z-index: 3; }
+  #zoom-hinweis { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 4; font-size: 14px;
+    padding: 4px 12px; border-radius: 999px; background: rgba(0,0,0,.6); display: none; pointer-events: none; }
+  #karte.zurueck { transition: transform .25s ease-out; }
+  #karte .stempel { position: absolute; top: 18px; padding: 6px 14px; border-radius: 10px; font-size: 22px; font-weight: 700;
+    border: 3px solid; opacity: 0; background: rgba(0,0,0,.35); }
+  #karte .st-ja { left: 18px; color: var(--ja); border-color: var(--ja); transform: rotate(-12deg); }
+  #karte .st-nein { right: 18px; color: var(--nein); border-color: var(--nein); transform: rotate(12deg); }
+  #karte .st-herz { left: 50%; top: auto; bottom: 22px; transform: translateX(-50%); color: var(--herz); border-color: var(--herz); }
+  #karte .video { position: absolute; top: 12px; right: 12px; font-size: 13px; background: rgba(0,0,0,.6); padding: 4px 10px; border-radius: 999px; }
+  #meine { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%) scale(.6); font-size: 84px; opacity: 0;
+    transition: opacity .25s, transform .25s; pointer-events: none; text-shadow: 0 4px 24px rgba(0,0,0,.6); }
+  #meine.an { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+  #haltering { position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px; border-radius: 50%;
+    border: 6px solid rgba(255,255,255,.85); opacity: 0; transform: scale(.4); pointer-events: none; }
+  #haltering.laeuft { transition: transform .6s linear, opacity .15s; opacity: 1; transform: scale(1); }
+  #pausiert { position: absolute; left: 0; right: 0; top: 0; padding: 14px; text-align: center; font-size: 17px;
+    background: rgba(0,0,0,.72); border-radius: 20px 20px 0 0; display: none; }
+  .hilfe { display: flex; justify-content: space-between; font-size: 14px; color: var(--leise); padding: 2px 6px; }
+  .hilfe span { display: flex; align-items: center; gap: 6px; }
+
+  .zeile .mos { width: 72px; height: 72px; border-radius: 12px; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr;
+    gap: 2px; flex: none; background: #2a2a30; }
+  .zeile .mos.eins { grid-template-columns: 1fr; }
+  .zeile .mos div { background: #2a2a30 center/cover; }
+  .zeile.fokus { outline: 2px solid var(--akzent); }
+  .krone { font-size: 13px; color: var(--akzent); text-transform: uppercase; letter-spacing: .1em; }
+
+  /* Warten, Lobby, Countdown */
+  #warten, #lobby { padding: 24px; gap: 18px; justify-content: center; text-align: center; }
+  #warten h2, #lobby h2 { font-size: 26px; line-height: 1.25; }
+  #warten p, #lobby p { color: var(--leise); line-height: 1.45; }
+  .namen { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .namen span { background: var(--flaeche); padding: 8px 14px; border-radius: 999px; font-size: 16px; }
+  #countdown { align-items: center; justify-content: center; font-size: 160px; font-weight: 200; }
+
+  #karte .st-weg { left: 50%; top: 22px; transform: translateX(-50%); color: #e06040; border-color: #e06040; }
+  #video-knoepfe { display: none; gap: 8px; }
+  #video-knoepfe button { flex: 1; border: 0; border-radius: 12px; padding: 12px 4px; font-size: 17px; background: var(--flaeche);
+    color: var(--tinte); }
+  #rueck { position: fixed; left: 16px; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); background: #2b2b31;
+    border-radius: 14px; padding: 12px 14px; display: none; align-items: center; justify-content: space-between; gap: 10px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.5); z-index: 15; }
+  #rueck button { border: 0; background: none; color: var(--akzent); font-size: 16px; font-weight: 600; }
+  #warnung { background: #6b4a12; color: #fff; font-size: 14px; padding: 8px 14px; display: none; text-align: center; }
+
+  #zaehler { text-align: center; font-size: 22px; font-weight: 600; letter-spacing: .04em; }
+  #zaehler span { color: var(--leise); font-weight: 400; }
+  .dreh { position: absolute; bottom: 14px; width: 46px; height: 46px; border-radius: 50%; background: rgba(0,0,0,.55);
+    color: #fff; font-size: 24px; display: none; align-items: center; justify-content: center; pointer-events: none; }
+  .dreh.links { left: 14px; } .dreh.rechts { right: 14px; }
+  .dreh.mitte { left: 50%; transform: translateX(-50%); }
+  #hell-anzeige { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); font-size: 30px; font-weight: 600;
+    background: rgba(0,0,0,.6); padding: 10px 20px; border-radius: 999px; display: none; pointer-events: none; }
+  #karte.drehbar .dreh { display: flex; }
+  /* Blätter-Pfeile für den Spielleiter: Tippen links/rechts im oberen Bildbereich */
+  .pfeil { position: absolute; top: 35%; transform: translateY(-50%); width: 40px; height: 64px; border-radius: 14px;
+    background: rgba(0,0,0,.38); color: rgba(255,255,255,.85); font-size: 34px; line-height: 1; display: none;
+    align-items: center; justify-content: center; pointer-events: none; }
+  .pfeil.links { left: 8px; } .pfeil.rechts { right: 8px; }
+  #karte.leiter .pfeil { display: flex; }
+
+  /* Einstellungen */
+  #einstellungen { padding: 8px 20px 20px; gap: 22px; overflow-y: auto; }
+  #einstellungen h2 { font-size: 26px; }
+  .feld { background: var(--flaeche); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .feld .kopf { display: flex; justify-content: space-between; align-items: baseline; font-weight: 600; }
+  .feld .kopf b { color: var(--akzent); }
+  .feld small { color: var(--leise); line-height: 1.4; }
+  .feld input[type=range] { width: 100%; accent-color: var(--akzent); }
+  .segment { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .segment button { border: 0; border-radius: 10px; padding: 12px 4px; font-size: 15px; background: #2a2a30; color: var(--tinte); }
+  .segment button.an { background: var(--akzent); color: #1a1406; font-weight: 600; }
+  .schalter { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .schalter input { appearance: none; width: 54px; height: 32px; border-radius: 999px; background: #3a3a42; position: relative;
+    transition: background .2s; flex: none; }
+  .schalter input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%;
+    background: #fff; transition: left .2s; }
+  .schalter input:checked { background: var(--akzent); }
+  .schalter input:checked::after { left: 25px; }
+  .pausen-knoepfe { display: flex; gap: 10px; flex-wrap: wrap; }
+  /* Spielmodus */
+  #modi { display: flex; flex-direction: column; gap: 8px; text-align: left; }
+  #modi button { border: 2px solid transparent; border-radius: 14px; padding: 12px 14px; background: var(--flaeche); color: var(--tinte);
+    font-size: 17px; text-align: left; }
+  #modi button small { display: block; color: var(--leise); font-size: 14px; margin-top: 3px; }
+  #modi button.an { border-color: var(--tinte); }
+  #modus-text { color: var(--leise); }
+  #plus { position: absolute; left: 50%; top: 22%; transform: translate(-50%, 0) scale(.6); font-size: 54px; font-weight: 700;
+    opacity: 0; transition: opacity .3s, transform .3s; pointer-events: none; text-shadow: 0 3px 16px rgba(0,0,0,.7); z-index: 5; }
+  #plus.an { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  #zaehler .punkte { margin-left: 14px; color: var(--tinte); font-weight: 600; }
+  /* Quiz „Wann war das?“ */
+  #quiz { display: none; flex-direction: column; gap: 10px; text-align: center; background: var(--flaeche);
+    border-radius: 16px; padding: 14px; }
+  #quiz .q-frage { font-size: 22px; font-weight: 600; }
+  #quiz .q-jahr { font-size: 64px; font-weight: 300; line-height: 1; color: var(--akzent); }
+  #quiz .q-regler { display: flex; gap: 10px; align-items: center; }
+  #quiz .q-regler input { flex: 1; accent-color: var(--akzent); height: 34px; }
+  #quiz .q-regler button { width: 52px; height: 52px; border-radius: 50%; border: 0; font-size: 28px; background: #2a2a30;
+    color: var(--tinte); }
+  #quiz .q-info { color: var(--leise); font-size: 16px; line-height: 1.4; }
+  #quiz .q-info b { color: var(--tinte); }
+  #quiz-knopf { display: none; }
+  /* Serien-Duell */
+  #serie { display: none; flex: 1; min-height: 0; flex-direction: column; gap: 10px; }
+  #s-bild { flex: 1; min-height: 0; position: relative; border-radius: 16px; background: #000 center / contain no-repeat;
+    touch-action: none; }
+  #s-marke { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); font-size: 84px; pointer-events: none;
+    text-shadow: 0 4px 18px rgba(0,0,0,.7); }
+  #s-krone { position: absolute; right: 12px; top: 10px; font-size: 38px; }
+  #s-punkte { display: flex; gap: 8px; justify-content: center; }
+  #s-punkte span { min-width: 34px; height: 34px; border-radius: 999px; background: var(--flaeche); display: flex;
+    align-items: center; justify-content: center; font-size: 15px; padding: 0 6px; border: 2px solid transparent; }
+  #s-punkte span.jetzt { border-color: var(--tinte); }
+  #s-punkte span.gekroent { background: #ffd54a; color: #1a1406; }
+  .s-knoepfe { display: flex; gap: 10px; }
+  .s-knoepfe button { flex: 1; border: 0; border-radius: 14px; padding: 14px 6px; font-size: 18px; background: var(--flaeche);
+    color: var(--tinte); }
+  .s-knoepfe button.an { background: var(--akzent); color: #1a1406; font-weight: 600; }
+  #s-text { text-align: center; color: var(--leise); font-size: 15px; line-height: 1.4; }
+  #s-text b { color: var(--tinte); }
+  .pausen-knoepfe button { flex: 1 1 40%; }
+  #vorschlag-zeile { display: none; font-size: 16px; text-align: center; color: #e06040; padding: 2px 10px; }
+  #vorschlaege { display: none; flex-direction: column; gap: 10px; text-align: left; max-height: 55vh; overflow-y: auto; }
+  #vorschlaege .vs { display: flex; gap: 10px; align-items: center; background: rgba(255,255,255,.06); border-radius: 12px; padding: 8px; }
+  #vorschlaege .vs img { width: 84px; height: 64px; object-fit: cover; border-radius: 8px; flex: none; }
+  #vorschlaege .vs .wer { flex: 1; font-size: 14px; color: var(--leise); }
+  #vorschlaege .vs button { flex: none; padding: 10px 12px; border-radius: 10px; border: 0; font-size: 15px; }
+  #vorschlaege .vs.erledigt { opacity: .45; }
+  #notiz-zeile { font-size: 16px; text-align: center; font-style: italic; color: var(--tinte); line-height: 1.35;
+    padding: 0 6px; display: none; }
+
+  /* Notiz */
+  #notiz { padding: 8px 20px 20px; gap: 14px; }
+  #notiz h2 { font-size: 26px; }
+  #notiz-bild { width: 100%; height: 30vh; border-radius: 16px; background: #222 center/contain no-repeat; flex: none; }
+  #notiz-text { width: 100%; min-height: 120px; font: inherit; font-size: 19px; line-height: 1.4; padding: 14px;
+    border-radius: 14px; border: 1px solid #3a3a42; background: var(--flaeche); color: var(--tinte); resize: none; }
+  #notiz small { color: var(--leise); line-height: 1.4; }
+
+  /* Ende */
+  #ende { padding: 24px; gap: 16px; justify-content: center; text-align: center; }
+  #ende h2 { font-size: 28px; }
+  #ende p { color: var(--leise); }
+
+  /* Menü */
+  #menue { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: flex-end; z-index: 10; }
+  #menue.an { display: flex; }
+  #menue .blatt { width: 100%; background: #1a1a1e; border-radius: 22px 22px 0 0; padding: 20px 18px;
+    padding-bottom: max(20px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
+  #menue .reihe { display: flex; gap: 10px; }
+  #menue label { font-size: 15px; color: var(--leise); display: flex; justify-content: space-between; }
+  #menue input[type=range] { width: 100%; accent-color: var(--akzent); }
+  #getrennt { position: fixed; top: 0; left: 0; right: 0; background: #a33; color: #fff; text-align: center; padding: 6px; font-size: 14px; display: none; z-index: 20; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="gamma" color-interpolation-filters="sRGB">
+  <feComponentTransfer><feFuncR type="gamma" exponent="1"/><feFuncG type="gamma" exponent="1"/><feFuncB type="gamma" exponent="1"/></feComponentTransfer>
+</filter></svg>
+<div id="getrennt" data-i18n="handy.getrennt">Verbindung unterbrochen – verbinde neu …</div>
+<div id="warnung"></div>
+<div id="rueck"><span id="rueck-text" data-i18n="rueck.aussortiert">Aussortiert</span><button id="rueck-knopf" data-i18n="rueck.rueckgaengig">Rückgängig</button></div>
+<header><div class="wer" id="wer"></div><button id="menue-knopf" aria-label="Menü" data-i18n-aria-label="menue.menue">☰</button></header>
+<main>
+  <section class="seite" id="anmelden">
+    <h1 data-i18n="app.titel">Diaschau</h1>
+    <p data-i18n="anmelden.text">Wie heißt du? Dein Name erscheint unten am Fernseher, und deine Bewertungen werden unter diesem Namen gemerkt.</p>
+    <input id="name" maxlength="20" placeholder="Dein Name" data-i18n-placeholder="anmelden.name" autocomplete="given-name" enterkeyhint="go">
+    <button class="gross" id="mitmachen" data-i18n="anmelden.mitmachen">Mitmachen</button>
+  </section>
+
+  <section class="seite" id="auswahl">
+    <div class="krone" data-i18n="auswahl.duWaehlst">👑 Du wählst den Ordner</div>
+    <div class="kopf"><button id="hoch" aria-label="Zurück" data-i18n-aria-label="auswahl.zurueck">‹</button><h2 id="ordner-name"></h2></div>
+    <button class="gross" id="abspielen"></button>
+    <div id="liste"></div>
+  </section>
+
+  <section class="seite" id="warten">
+    <h2 id="warten-titel"></h2>
+    <p id="warten-text"></p>
+    <div class="namen" id="warten-namen"></div>
+  </section>
+
+  <section class="seite" id="lobby">
+    <p data-i18n="lobby.heute">Heute schauen wir</p>
+    <h2 id="lobby-titel"></h2>
+    <div class="namen" id="lobby-namen"></div>
+    <p id="lobby-fort"></p>
+    <div id="modi">
+      <button data-modus="gemuetlich"><span data-i18n="lobby.gemuetlich">🛋  Gemütlich</span><small data-i18n="lobby.gemuetlichText">Einfach schauen und bewerten, ohne Punkte.</small></button>
+      <button data-modus="geschmack"><span data-i18n="lobby.geschmack">🏆  Familiengeschmack</span><small data-i18n="lobby.geschmackText">Verdeckt abstimmen – Punkte für jeden, der gleich stimmt wie du.</small></button>
+    </div>
+    <p id="modus-text"></p>
+    <button class="gross" id="los">▶  Start</button>
+    <button class="gross zweit" id="von-vorne" style="display:none" data-i18n="lobby.vonVorne">Von vorne beginnen</button>
+    <button class="gross zweit" id="lobby-zurueck" data-i18n="allg.andererOrdner">Anderen Ordner wählen</button>
+    <p id="lobby-warte"></p>
+  </section>
+
+  <section class="seite" id="countdown"></section>
+
+  <section class="seite" id="show">
+    <div id="zaehler"></div>
+    <div id="info"></div>
+    <div id="buehne">
+      <div id="karte">
+        <div class="stempel st-ja" data-i18n="show.stempelJa">SCHÖN</div><div class="stempel st-nein" data-i18n="show.stempelNein">NAJA</div><div class="stempel st-herz" data-i18n="show.stempelHerz">❤ LIEBLING</div><div class="stempel st-weg" data-i18n="show.stempelWeg">🗑 AUSSORTIEREN</div>
+        <div class="video" id="video-marke" style="display:none" data-i18n="show.video">▶ Video</div>
+        <div class="pfeil links">‹</div><div class="pfeil rechts">›</div>
+        <div class="dreh links">↺</div><div class="dreh mitte">☀</div><div class="dreh rechts">↻</div>
+        <div id="hell-anzeige"></div>
+        <div id="pausiert"></div>
+        <img id="zoombild" alt=""><div id="zoom-hinweis" data-i18n="show.zoomHinweis">Doppeltippen: zurück</div>
+      </div>
+      <div id="meine"></div>
+      <div id="plus"></div>
+      <div id="haltering"></div>
+    </div>
+    <div id="serie">
+      <div id="s-text"></div>
+      <div id="s-bild"><div id="s-marke"></div><div id="s-krone"></div></div>
+      <div id="s-punkte"></div>
+      <div class="s-knoepfe" id="s-wahl"><button id="s-weg" data-i18n="serie.weg">🗑 weg</button><button id="s-herz" data-i18n="serie.behalten">❤ behalten</button></div>
+      <button class="gross" id="s-fertig" data-i18n="serie.fertig">✓ Fertig</button>
+      <div class="s-knoepfe" id="s-leiter"><button id="s-aufloesen" data-i18n="serie.auswerten">⏭ Auswerten</button><button id="s-einzeln" data-i18n="serie.keinDuell">✕ Kein Duell</button></div>
+      <div class="pausen-knoepfe" id="s-entscheidung">
+        <button class="gross" data-wahl="behalten" data-i18n="serie.ohneHerzBehalten">Ohne Herz: behalten</button>
+        <button class="gross zweit" data-wahl="rest" data-i18n="serie.ohneHerzRest">Ohne Herz: nach ~ Rest</button>
+        <button class="gross zweit" data-wahl="papierkorb" data-i18n="serie.ohneHerzLoeschen">Ohne Herz: löschen (Papierkorb)</button>
+      </div>
+    </div>
+    <div id="quiz">
+      <div class="q-frage" data-i18n="quiz.frage">📅 Wann war das?</div>
+      <div class="q-jahr" id="q-jahr"></div>
+      <div class="q-regler"><button id="q-minus">−</button><input type="range" id="q-schieber" step="1"><button id="q-plus">+</button></div>
+      <button class="gross" id="q-senden" data-i18n="quiz.tippAbgeben">Tipp abgeben</button>
+      <div class="q-info" id="q-info"></div>
+    </div>
+    <button class="gross zweit" id="quiz-knopf" data-i18n="quiz.knopf">📅  Quiz: Wann war das?</button>
+    <div id="video-knoepfe">
+      <button data-s="-10">⏪ 10 s</button><button data-s="10">10 s ⏩</button><button id="v-weiter" data-i18n="show.naechstes">⏭ Nächstes</button>
+    </div>
+    <div id="hilfen">
+      <div class="hilfe"><span data-i18n="hilfe.naja">← naja</span><span data-i18n="hilfe.liebling">↑ ❤ Liebling</span><span data-i18n="hilfe.schoen">schön →</span></div>
+      <div class="hilfe" style="justify-content:center"><span id="hilfe-weg" data-i18n="hilfe.weg">↓ 🗑 Löschen vorschlagen</span></div>
+      <div class="hilfe" style="justify-content:center"><span data-i18n="hilfe.halten">Tippen und halten: anhalten / weiter</span></div>
+      <div class="hilfe" id="hilfe-spiel" style="justify-content:center;display:none"><span></span></div>
+    </div>
+    <div id="notiz-zeile"></div>
+    <div id="vorschlag-zeile"></div>
+    <div class="pausen-knoepfe" id="pausen-knoepfe" style="display:none">
+      <button class="gross zweit" id="notiz-knopf" data-i18n="show.notiz">✏️  Notiz</button>
+      <button class="gross zweit" id="einst-knopf" data-i18n="allg.einstellungen">⚙  Einstellungen</button>
+      <button class="gross zweit" id="beenden" data-i18n="show.beenden">■  Beenden</button>
+    </div>
+  </section>
+
+  <section class="seite" id="notiz">
+    <h2 data-i18n="notiz.titel">✏️ Notiz zum Bild</h2>
+    <div id="notiz-bild"></div>
+    <textarea id="notiz-text" maxlength="300" placeholder="Sprechen (Mikrofon der Tastatur) oder tippen …" data-i18n-placeholder="notiz.platzhalter"></textarea>
+    <small data-i18n="notiz.tipp">Tipp: Auf der Tastatur das Mikrofon antippen und sprechen. Namen und Orte kannst du danach einfach
+      korrigieren. Leer speichern löscht die Notiz.</small>
+    <button class="gross" id="notiz-speichern" data-i18n="notiz.speichern">Speichern</button>
+    <button class="gross zweit" id="notiz-abbrechen" data-i18n="notiz.abbrechen">Abbrechen</button>
+  </section>
+
+  <section class="seite" id="einstellungen">
+    <h2 data-i18n="einst.titel">⚙ Einstellungen</h2>
+    <div class="feld">
+      <div class="kopf"><span data-i18n="einst.dauer">Anzeigedauer je Bild</span><b id="e-dauer-wert"></b></div>
+      <input type="range" id="e-dauer" min="3" max="30" step="1">
+      <small data-i18n="einst.dauerText">Weiter geht es früher, sobald alle bewertet haben.</small>
+    </div>
+    <div class="feld">
+      <div class="kopf"><span data-i18n="einst.kenburns">Ken-Burns-Effekt</span></div>
+      <div class="segment" id="e-kenburns">
+        <button data-wert="0" data-i18n="einst.aus">Aus</button><button data-wert="0.5" data-i18n="einst.sanft">Sanft</button>
+        <button data-wert="1" data-i18n="einst.normal">Normal</button><button data-wert="1.5" data-i18n="einst.kraeftig">Kräftig</button>
+      </div>
+      <small data-i18n="einst.kenburnsText">Wie stark die Bilder heranzoomen und wandern.</small>
+    </div>
+    <div class="feld">
+      <label class="schalter"><span><b data-i18n="einst.anonym">Anonym bewerten</b></span><input type="checkbox" id="e-anonym"></label>
+      <small id="e-anonym-text"></small>
+    </div>
+    <div class="feld">
+      <label class="schalter"><span><b data-i18n="einst.notizen">Notizen anzeigen</b></span><input type="checkbox" id="e-notizen"></label>
+      <small data-i18n="einst.notizenText">Notizen zu den Bildern erscheinen als Untertitel am Fernseher und auf den Handys.</small>
+    </div>
+    <div class="feld">
+      <div class="kopf"><span data-i18n="einst.quiz">Quiz „Wann war das?“</span></div>
+      <div class="segment" id="e-quiz">
+        <button data-wert="0" data-i18n="einst.aus">Aus</button><button data-wert="5" data-i18n="einst.alle5">alle 5</button>
+        <button data-wert="10" data-i18n="einst.alle10">alle 10</button><button data-wert="20" data-i18n="einst.alle20">alle 20</button>
+      </div>
+      <small data-i18n="einst.quizText">Nur im Spielmodus Familiengeschmack: Nach so vielen Bildern kommt ein Foto aus einer ganz anderen Zeit, alle raten das Jahr. Über „📅 Quiz“ jederzeit auch von Hand.</small>
+    </div>
+    <div class="feld">
+      <div class="kopf"><span data-i18n="einst.serie">Serien-Duell: Bilder ohne Herz</span></div>
+      <div class="segment" id="e-serie">
+        <button data-wert="fragen" data-i18n="einst.serieFragen">Fragen</button><button data-wert="behalten" data-i18n="einst.serieBehalten">Behalten</button><button data-wert="rest" data-i18n="einst.serieRest">~ Rest</button><button data-wert="papierkorb" data-i18n="einst.serieLoeschen">Löschen</button>
+      </div>
+      <small data-i18n="einst.serieText">Serien (Fotos derselben Kamera, wenige Sekunden auseinander) erscheinen nebeneinander. Was alle als „weg“ markieren, wird aussortiert. Bilder ohne Herz – sofern ein anderes Bild der Serie eines hat – bleiben, gehen nach „~ Rest“, werden gelöscht oder du entscheidest jedes Mal. „Löschen“ heißt: beim nächsten Schreibschritt in den Papierkorb des NAS, dort wiederherstellbar, bis das NAS ihn leert.</small>
+    </div>
+    <div class="feld">
+      <label class="schalter"><span><b data-i18n="einst.weiter">Am Ordnerende weiter</b></span><input type="checkbox" id="e-weiter"></label>
+      <small id="e-weiter-text"></small>
+    </div>
+    <div class="feld">
+      <div class="kopf"><span data-i18n="einst.spracheTv">Sprache am Fernseher</span></div>
+      <div class="segment" id="e-sprache" style="grid-template-columns:repeat(2, 1fr)">
+        <button data-wert="de" data-i18n="sprache.de">Deutsch</button><button data-wert="en" data-i18n="sprache.en">English</button>
+      </div>
+    </div>
+    <button class="gross" id="e-zurueck" data-i18n="einst.zurueck">Zurück zur Show</button>
+  </section>
+
+  <section class="seite" id="ende">
+    <h2 data-i18n="ende.fertig">Fertig!</h2>
+    <p id="ende-text"></p>
+    <div id="vorschlaege"></div>
+    <button class="gross" id="neu" data-i18n="allg.andererOrdner">Anderen Ordner wählen</button>
+  </section>
+</main>
+
+<div id="menue"><div class="blatt">
+  <div id="m-leiter" style="display:flex;flex-direction:column;gap:12px">
+  <div class="reihe"><button class="gross zweit" id="m-zurueck" data-i18n="menue.zurueck">⏮ Zurück</button><button class="gross zweit" id="m-weiter" data-i18n="menue.weiter">Weiter ⏭</button></div>
+  <button class="gross zweit" id="m-einst" data-i18n="allg.einstellungen">⚙  Einstellungen</button>
+  <button class="gross zweit" id="m-ordner" data-i18n="allg.andererOrdner">Anderen Ordner wählen</button>
+  </div>
+  <button class="gross zweit" id="m-name" data-i18n="menue.name">Namen ändern</button>
+  <div class="reihe" id="m-sprache"><button class="gross zweit" data-sprache="de" data-i18n="sprache.de">Deutsch</button><button class="gross zweit" data-sprache="en" data-i18n="sprache.en">English</button></div>
+  <button class="gross" id="m-zu" data-i18n="menue.schliessen">Schließen</button>
+  <div id="m-version" style="font-size:12px;color:var(--leise);text-align:center"></div>
+</div></div>
+
+<script>
+"use strict";
+let version = null;
+const $ = (id) => document.getElementById(id);
+
+// ---------- Sprache: Texte aus web/i18n/<sprache>.json (setzt der Server hier ein) ----------
+const TEXTE = __TEXTE__;
+// Handy: gespeicherte Wahl, sonst die Sprache des Browsers
+let sprache = (() => {
+  let gespeichert = null;
+  try { gespeichert = localStorage.getItem("sprache"); } catch (e) { /* kein Speicher */ }
+  if (gespeichert === "de" || gespeichert === "en") return gespeichert;
+  return (navigator.language || "").toLowerCase().startsWith("de") ? "de" : "en";
+})();
+function t(schluessel, werte) {
+  werte = werte || {};
+  let s = (TEXTE[sprache] || {})[schluessel];
+  if (s === undefined) s = (TEXTE.de || {})[schluessel];
+  if (s === undefined) return schluessel;
+  if (s && typeof s === "object") {           // Mehrzahl: {"one": …, "other": …}
+    let form = "other";
+    if (typeof werte.n === "number") { try { form = new Intl.PluralRules(sprache).select(werte.n); } catch (e) { /* bleibt other */ } }
+    s = s[form] !== undefined ? s[form] : s.other;
+  }
+  return String(s).replace(/\{(\w+)\}/g, (ganz, k) => (werte[k] !== undefined && werte[k] !== null ? werte[k] : ganz));
+}
+const zahlSprache = () => (sprache === "de" ? "de-AT" : sprache);
+const zahl = (n) => Number(n).toLocaleString(zahlSprache());
+// Aufnahmedatum (ISO) in der aktuellen Sprache, sonst der deutsche Text vom Server
+function datumText(aufnahme, datum) {
+  if (aufnahme) {
+    const d = new Date(aufnahme);
+    if (!isNaN(d)) return d.toLocaleDateString(sprache === "en" ? "en-GB" : sprache, { day: "numeric", month: "long", year: "numeric" });
+  }
+  return datum || "";
+}
+// Datum eines Bildes: leer, wenn der Server keines schickt (z. B. das Quizbild, das verdeckt bleiben soll)
+const itemDatum = (it) => (it && it.datum && !(z && z.quiz) ? datumText(it.aufnahme, it.datum) : "");
+// Reine Monatsordner kommen als „§2025-07“ und werden zu „Juli 2025“ / „July 2025“
+function ordnerTitel(s) {
+  const m = typeof s === "string" ? s.match(/^§(\d{4})-(\d\d)$/) : null;
+  if (!m) return s;
+  return new Date(+m[1], +m[2] - 1, 1).toLocaleDateString(sprache === "en" ? "en-GB" : sprache, { month: "long", year: "numeric" });
+}
+function texteAnwenden() {
+  document.documentElement.lang = sprache;
+  document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-alt]").forEach((el) => { el.alt = t(el.dataset.i18nAlt); });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+  document.querySelectorAll("[data-i18n-aria-label]").forEach((el) => { el.setAttribute("aria-label", t(el.dataset.i18nAriaLabel)); });
+}
+
+let ws, z = null, ich = { kennung: localStorage.getItem("kennung"), name: localStorage.getItem("name") };
+let blaettern = null;           // Ordner, den dieses Handy gerade ansieht
+let angemeldet = false, letztesBild = null;
+const SYMBOL = { 2: "❤️", 1: "👍", "-1": "👎", "-2": "🗑" };
+
+function verbinden() {
+  ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+  ws.onopen = () => {
+    $("getrennt").style.display = "none";
+    senden({ typ: "hallo", rolle: "handy", kennung: ich.kennung, seite: "__VERSION__" });
+    if (ich.name) { senden({ typ: "name", name: ich.name, kennung: ich.kennung }); angemeldet = true; }
+  };
+  ws.onclose = () => { $("getrennt").style.display = "block"; setTimeout(verbinden, 1500); };
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.typ !== "zustand") return;
+    if (version && m.version !== version) { location.reload(); return; }   // Server wurde aktualisiert
+    version = m.version;
+    $("m-version").textContent = t("allg.version", { datum: new Date(+version * 1000).toLocaleString(zahlSprache()) });
+    anwenden(m);
+  };
+}
+function senden(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
+// Namen nachreichen, falls die Anmeldung verloren ging (Verbindung noch nicht offen o. Ä.)
+setInterval(() => { if (angemeldet && ich.name && z && !z.ich) senden({ typ: "name", name: ich.name, kennung: ich.kennung }); }, 2000);
+
+// Animationsklasse der Karte setzen, ohne die Spielleiter-Klassen (Pfeile, Drehsymbole) zu verlieren
+function kl(k, name) {
+  const bleiben = ["drehbar", "leiter"].filter((c) => k.classList.contains(c));
+  k.className = name; bleiben.forEach((c) => k.classList.add(c));
+}
+function seite(id) { document.querySelectorAll(".seite").forEach((s) => s.classList.toggle("an", s.id === id)); }
+
+function anwenden(neu) {
+  z = neu;
+  if (z.ich && z.ich.kennung && !ich.kennung) { ich.kennung = z.ich.kennung; localStorage.setItem("kennung", ich.kennung); }
+  $("wer").textContent = ich.name ? t("handy.duBist", { name: ich.name, n: z.teilnehmer.filter((tn) => tn.da).length }) : "";
+  einstellungenZeigen();
+  if (!angemeldet) { seite("anmelden"); return; }
+  const leiter = !!(z.ich && z.ich.leiter);
+  $("wer").textContent = (leiter ? "👑 " : "") + $("wer").textContent;
+  $("m-leiter").style.display = leiter ? "flex" : "none";
+  $("neu").style.display = leiter ? "block" : "none";
+  const w = $("warnung");
+  w.style.display = leiter && z.alte_fernseher ? "block" : "none";
+  w.textContent = t("handy.alteFernseher", { n: z.alte_fernseher });
+  if (einstOffen && leiter) { seite("einstellungen"); return; }
+  einstOffen = false;
+  if (notizFuer && leiter) { seite("notiz"); return; }
+  notizFuer = null;
+  if (z.modus === "auswahl") {
+    if (leiter) { seite("auswahl"); auswahl(z.ordner); }
+    else warten(t("warten.waehlt", { name: z.leiter }), t("warten.gleich"));
+  }
+  else if (z.modus === "lobby") lobby(leiter);
+  else if (z.modus === "countdown") countdown(z.countdown);
+  else if (z.modus === "show") { seite("show"); show(); }
+  else if (z.modus === "ende") { seite("ende"); ende(z.ende); }
+}
+
+// ---------- Anmelden ----------
+function mitmachen() {
+  const n = $("name").value.trim();
+  if (!n) { $("name").focus(); return; }
+  ich.name = n; localStorage.setItem("name", n);
+  senden({ typ: "name", name: n, kennung: ich.kennung });
+  angemeldet = true;
+  if (z) anwenden(z);
+}
+$("mitmachen").onclick = mitmachen;
+
+// ---------- Handy wach halten ----------
+// Über http (ohne https) gibt es die Wake-Lock-Schnittstelle meist nicht. Dann hilft ein winziges stummes Video
+// in Endlosschleife: Solange es läuft, schalten Android und iOS den Bildschirm nicht ab.
+let wachSperre = null, wachVideo = null;
+async function wachHalten() {
+  try {
+    if ("wakeLock" in navigator && window.isSecureContext) {
+      if (!wachSperre) { wachSperre = await navigator.wakeLock.request("screen"); wachSperre.onrelease = () => { wachSperre = null; }; }
+      return;
+    }
+  } catch (e) { /* weiter mit dem Video */ }
+  if (!wachVideo) {
+    wachVideo = document.createElement("video");
+    wachVideo.src = "/wach.mp4"; wachVideo.loop = true; wachVideo.muted = true; wachVideo.playsInline = true;
+    wachVideo.setAttribute("playsinline", ""); wachVideo.setAttribute("muted", "");
+    wachVideo.style.cssText = "position:fixed;width:1px;height:1px;opacity:0.01;pointer-events:none;bottom:0;left:0";
+    document.body.appendChild(wachVideo);
+  }
+  if (wachVideo.paused) wachVideo.play().catch(() => {});
+}
+// Abspielen ist nur nach einer Berührung erlaubt: bei jeder Berührung (re)aktivieren, auch nach Rückkehr in den Tab
+document.addEventListener("pointerdown", wachHalten, { capture: true });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") wachHalten(); });
+$("name").onkeydown = (e) => { if (e.key === "Enter") mitmachen(); };
+$("name").value = ich.name || "";
+
+// ---------- Warten, Lobby, Countdown ----------
+function namenListe(el) {
+  el.innerHTML = "";
+  z.teilnehmer.filter((t) => t.da).forEach((t) => { const s = document.createElement("span"); s.textContent = (t.leiter ? "👑 " : "") + t.name; el.appendChild(s); });
+}
+function warten(titel, text) {
+  seite("warten"); $("warten-titel").textContent = titel; $("warten-text").textContent = text; namenListe($("warten-namen"));
+}
+function lobby(leiter) {
+  seite("lobby");
+  $("lobby-titel").textContent = ordnerTitel(z.gewaehlt.name);
+  namenListe($("lobby-namen"));
+  const f = z.gewaehlt.fortsetzung;
+  $("los").style.display = leiter ? "block" : "none";
+  $("los").textContent = f ? t("lobby.weiterBei", { position: f.position, anzahl: f.anzahl }) : t("lobby.start");
+  $("von-vorne").style.display = leiter && f ? "block" : "none";
+  $("lobby-fort").textContent = f ? t("lobby.zuletzt", { wo: (f.datum && datumText(f.aufnahme, f.datum)) || t("allg.bildNr", { nr: f.position }) }) : "";
+  $("lobby-zurueck").style.display = leiter ? "block" : "none";
+  $("lobby-warte").textContent = leiter ? t("lobby.starte") : t("lobby.warteAuf", { name: z.leiter });
+  $("modi").style.display = leiter ? "flex" : "none";
+  [...$("modi").children].forEach((b) => b.classList.toggle("an", b.dataset.modus === z.spielmodus));
+  $("modus-text").textContent = leiter ? "" : (z.spielmodus === "geschmack" ? t("lobby.modusGeschmack") : t("lobby.modusGemuetlich"));
+}
+[...$("modi").children].forEach((b) => b.onclick = () => senden({ typ: "spielmodus", modus: b.dataset.modus }));
+$("los").onclick = () => senden({ typ: "start", fortsetzen: true });
+$("von-vorne").onclick = () => senden({ typ: "start", fortsetzen: false });
+$("lobby-zurueck").onclick = () => senden({ typ: "stopp" });
+let cdTimer = null;
+function countdown(rest) {
+  seite("countdown");
+  if (cdTimer) return;
+  const ende = performance.now() + rest * 1000;
+  const zeichnen = () => {
+    const n = Math.min(3, Math.ceil((ende - performance.now()) / 1000));
+    $("countdown").textContent = n > 0 ? n : t("countdown.los");
+    if (n <= 0) { clearInterval(cdTimer); cdTimer = null; }
+  };
+  zeichnen(); cdTimer = setInterval(zeichnen, 100);
+}
+
+// ---------- Auswahl ----------
+function auswahl(o) {
+  blaettern = o;
+  $("ordner-name").textContent = o.pfad ? ordnerTitel(o.name) : t("wahl.alleOrdner");
+  $("hoch").style.visibility = o.eltern === null || o.eltern === undefined ? "hidden" : "visible";
+  $("abspielen").textContent = t("auswahl.abspielen", { name: o.pfad ? ordnerTitel(o.name) : t("auswahl.alles"), anzahl: zahl(o.anzahl) });
+  $("abspielen").style.display = o.pfad ? "block" : "none";
+  const l = $("liste");
+  if (l.dataset.pfad === o.pfad) return;
+  l.dataset.pfad = o.pfad; l.innerHTML = ""; l.scrollTop = 0; letzterFokus = null;
+  o.unterordner.forEach((u) => {
+    const d = document.createElement("div"); d.className = "zeile";
+    d.dataset.pfad = u.pfad;
+    d.innerHTML = '<div class="mos"></div><div class="text"><b></b><span></span></div><button class="play">▶</button>';
+    d.querySelector(".play").setAttribute("aria-label", t("auswahl.play"));
+    const mos = d.querySelector(".mos");
+    if (u.mosaik.length < 4) mos.classList.add("eins");
+    (u.mosaik.length < 4 ? u.mosaik.slice(0, 1) : u.mosaik).forEach((sha) => {
+      const b = document.createElement("div"); b.style.backgroundImage = `url(/vorschau/${sha}.jpg)`; mos.appendChild(b);
+    });
+    d.querySelector("b").textContent = ordnerTitel(u.name);
+    d.querySelector("span").textContent = t("allg.fotosVideos", { n: u.anzahl, anzahl: zahl(u.anzahl) });
+    d.onclick = () => senden({ typ: "ordner", pfad: u.pfad });
+    d.querySelector(".play").onclick = (e) => { e.stopPropagation(); senden({ typ: "waehlen", pfad: u.pfad }); };
+    l.appendChild(d);
+  });
+}
+$("hoch").onclick = () => { if (blaettern && blaettern.eltern !== null) senden({ typ: "ordner", pfad: blaettern.eltern }); };
+$("abspielen").onclick = () => { if (blaettern) senden({ typ: "waehlen", pfad: blaettern.pfad }); };
+// Der Fernseher fährt mit: die Zeile in der Mitte der Liste ist im Fokus
+let fokusTimer = null, letzterFokus = null;
+$("liste").addEventListener("scroll", () => {
+  clearTimeout(fokusTimer);
+  fokusTimer = setTimeout(() => {
+    const l = $("liste"), mitte = l.getBoundingClientRect().top + l.clientHeight / 2;
+    let beste = null, abstand = 1e9;
+    [...l.children].forEach((c) => { const r = c.getBoundingClientRect(); const a = Math.abs(r.top + r.height / 2 - mitte); if (a < abstand) { abstand = a; beste = c; } });
+    if (l.scrollTop < 10) beste = l.children[0];
+    if (beste && beste.dataset.pfad !== letzterFokus) {
+      letzterFokus = beste.dataset.pfad;
+      [...l.children].forEach((c) => c.classList.toggle("fokus", c === beste));
+      senden({ typ: "fokus", pfad: letzterFokus });
+    }
+  }, 120);
+});
+
+// ---------- Show ----------
+function show() {
+  const it = z.item;
+  const k = $("karte");
+  const schluessel = it.id + ":" + z.position[0];
+  if (letztesBild !== schluessel) {
+    letztesBild = schluessel;
+    zoomZurueck();
+    kl(k, ""); k.style.transform = ""; k.style.opacity = 1;
+  }
+  if (k.dataset.klein !== it.klein) {
+    k.dataset.klein = it.klein;
+    k.style.filter = "";
+    k.style.backgroundImage = `url(${it.klein})`;
+    $("video-marke").style.display = it.art === "video" ? "block" : "none";
+  }
+  $("info").textContent = [ordnerTitel(it.titel || ""), itemDatum(it), it.quelle || ""].filter(Boolean).join(" · ");
+  $("zaehler").innerHTML = "";
+  $("zaehler").append(String(z.position[0]));
+  const n = document.createElement("span"); n.textContent = " / " + z.position[1]; $("zaehler").append(n);
+  const spiel = z.spielmodus === "geschmack";
+  if (spiel && z.ich) { const pk = document.createElement("span"); pk.className = "punkte"; pk.textContent = "🏆 " + (z.ich.punkte || 0); $("zaehler").append(pk); }
+  const pl = $("plus"), plus = z.ich ? z.ich.plus : null;
+  pl.textContent = plus === null || plus === undefined ? "" : (plus > 0 ? "+" + plus : "0");
+  pl.classList.toggle("an", spiel && plus !== null && plus !== undefined);
+  k.classList.toggle("drehbar", !!(z.ich && z.ich.leiter && it.art === "bild"));
+  k.classList.toggle("leiter", !!(z.ich && z.ich.leiter));
+  const m = $("meine"), s = z.ich ? z.ich.stimme : 0;
+  m.textContent = SYMBOL[s] || ""; m.classList.toggle("an", !!s);
+  const p = $("pausiert");
+  p.style.display = z.angehalten_von ? "block" : "none";
+  $("pausen-knoepfe").style.display = z.angehalten_von ? "flex" : "none";
+  $("video-knoepfe").style.display = it.art === "video" && z.ich && z.ich.leiter ? "flex" : "none";
+  $("einst-knopf").style.display = z.ich && z.ich.leiter ? "block" : "none";
+  $("notiz-knopf").style.display = z.ich && z.ich.leiter ? "block" : "none";
+  $("notiz-knopf").textContent = it.notiz ? t("show.notizAendern") : t("show.notiz");
+  const nz = $("notiz-zeile");
+  nz.textContent = it.notiz ? t("allg.zitat", { text: it.notiz }) : "";
+  nz.style.display = it.notiz && z.notizen_zeigen !== false ? "block" : "none";
+  $("hilfen").style.display = z.angehalten_von ? "none" : "block";
+  $("hilfe-spiel").style.display = spiel ? "flex" : "none";
+  $("hilfe-weg").textContent = z.ich && z.ich.leiter ? t("hilfe.wegLeiter") : t("hilfe.weg");
+  const vz = $("vorschlag-zeile"), vs = (z.ich && z.ich.loeschvorschlaege) || [];
+  vz.textContent = vs.length ? t("show.vorschlagLeiter", { namen: vs.join(", ") }) : "";
+  vz.style.display = vs.length ? "block" : "none";
+  $("hilfe-spiel").firstChild.textContent = z.aufdeckung ? t("show.aufgedecktListe", { liste: aufdeckText() }) : t("show.verdeckt");
+  p.textContent = z.angehalten_von ? t("show.angehaltenVon", { name: z.angehalten_von }) : "";
+  quizZeigen();
+  serieZeigen();
+}
+
+// ---------- Serien-Duell: durch die Serie blättern, ❤ oder 🗑, dann Fertig ----------
+let serieFuer = null, serieIdx = 0;
+let zoom = { s: 1, x: 0, y: 0 }, zoomZurueck = () => {};
+function serieZeigen() {
+  const it = z.item, sr = z.serie, an = !!(sr && it.art === "serie" && !z.quiz);
+  $("serie").style.display = an ? "flex" : "none";
+  $("buehne").style.display = an ? "none" : "";
+  if (!an) { serieFuer = null; return; }
+  ["hilfen", "notiz-zeile", "video-knoepfe", "quiz-knopf"].forEach((id) => { $(id).style.display = "none"; });
+  const schluessel = it.id + ":" + z.position[0];
+  if (serieFuer !== schluessel) { serieFuer = schluessel; serieIdx = 0; }
+  const n = it.mitglieder.length;
+  serieIdx = Math.max(0, Math.min(n - 1, serieIdx));
+  const m = it.mitglieder[serieIdx], meine = (z.ich && z.ich.serie) || {}, e = sr.ergebnis;
+  $("s-bild").style.backgroundImage = `url(${m.klein})`;
+  const w = meine[m.sha] || 0;
+  $("s-marke").textContent = w === 2 ? "❤️" : w === -1 ? "🗑" : "";
+  $("s-krone").textContent = e && e.krone === m.sha ? "👑" : "";
+  $("s-punkte").innerHTML = "";
+  it.mitglieder.forEach((x, k) => {
+    const d = document.createElement("span");
+    d.textContent = meine[x.sha] === 2 ? "❤" : meine[x.sha] === -1 ? "🗑" : k + 1;
+    d.className = (k === serieIdx ? "jetzt " : "") + (e && e.krone === x.sha ? "gekroent" : "");
+    d.onclick = () => { serieIdx = k; serieZeigen(); };
+    $("s-punkte").appendChild(d);
+  });
+  const wahl = sr.phase === "wahl", leiter = !!(z.ich && z.ich.leiter);
+  $("s-herz").classList.toggle("an", w === 2); $("s-weg").classList.toggle("an", w === -1);
+  $("s-wahl").style.display = wahl ? "flex" : "none";
+  $("s-fertig").style.display = wahl ? "block" : "none";
+  $("s-fertig").textContent = z.ich && z.ich.serie_fertig ? t("serie.fertigWarte") : t("serie.fertig");
+  $("s-leiter").style.display = wahl && leiter ? "flex" : "none";
+  $("s-entscheidung").style.display = !wahl && e && e.offen && leiter ? "flex" : "none";
+  const st = $("s-text");
+  if (wahl) st.textContent = t("serie.blaettern", { nr: serieIdx + 1, n, quelle: m.quelle ? " (" + m.quelle + ")" : "" });
+  else {
+    st.innerHTML = "";
+    const b = document.createElement("b");
+    b.textContent = e.krone ? t("serie.gewinnt", { nr: it.mitglieder.findIndex((x) => x.sha === e.krone) + 1 }) : t("serie.keinFavorit");
+    st.append(b);
+    const teile = [];
+    if (e.weg.length) teile.push(t("serie.aussortiert", { n: e.weg.length }));
+    if (e.ohne_herz.length) teile.push(t("serie.ohneHerz", { n: e.ohne_herz.length, was: e.entscheidung === "rest" ? t("serie.nachRest") : e.entscheidung === "papierkorb" ? t("serie.geloescht") :
+      e.entscheidung === "behalten" ? t("serie.bleiben") : leiter ? t("serie.duEntscheidest") : t("serie.entscheidet", { name: z.leiter || t("allg.spielleiter") }) }));
+    if (teile.length) st.append(" · " + teile.join(" · "));
+  }
+}
+function serieMarke(wert) {
+  const it = z.item; if (!z.serie || z.serie.phase !== "wahl") return;
+  const sha = it.mitglieder[serieIdx].sha, alt = ((z.ich && z.ich.serie) || {})[sha] || 0;
+  if (navigator.vibrate) navigator.vibrate(15);
+  senden({ typ: "serie_stimme", sha, wert: alt === wert ? 0 : wert });
+}
+$("s-herz").onclick = () => serieMarke(2);
+$("s-weg").onclick = () => serieMarke(-1);
+$("s-fertig").onclick = () => senden({ typ: "serie_fertig", fertig: !(z.ich && z.ich.serie_fertig) });
+$("s-aufloesen").onclick = () => senden({ typ: "weiter" });
+$("s-einzeln").onclick = () => senden({ typ: "serie_einzeln" });   // Spielleiter: Bilder doch einzeln zeigen
+[...$("s-entscheidung").children].forEach((b) => b.onclick = () => senden({ typ: "serie_entscheidung", wahl: b.dataset.wahl }));
+(() => {
+  const b = $("s-bild"); let st = null;
+  b.addEventListener("pointerdown", (e) => { st = { x: e.clientX, y: e.clientY }; b.setPointerCapture(e.pointerId); });
+  b.addEventListener("pointerup", (e) => {
+    if (!st) return;
+    const dx = e.clientX - st.x, dy = e.clientY - st.y; st = null;
+    const n = z.item && z.item.mitglieder ? z.item.mitglieder.length : 1;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { serieIdx = (serieIdx + (dx < 0 ? 1 : -1) + n) % n; serieZeigen(); }
+    else if (dy < -60) serieMarke(2);
+    else if (dy > 60) serieMarke(-1);
+  });
+  b.addEventListener("pointercancel", () => { st = null; });
+})();
+
+// ---------- Quiz „Wann war das?“ ----------
+let quizFuer = null, quizEnde = 0, quizTimer = null;
+function quizZeigen() {
+  const q = z.quiz, an = !!q;
+  $("quiz").style.display = an ? "flex" : "none";
+  $("quiz-knopf").style.display = !an && z.spielmodus === "geschmack" && z.ich && z.ich.leiter && !z.angehalten_von ? "block" : "none";
+  if (an) ["hilfen", "notiz-zeile", "video-knoepfe", "plus", "meine"].forEach((id) => { $(id).style.display = "none"; });
+  else ["plus", "meine"].forEach((id) => { $(id).style.display = ""; });
+  if (!an) { quizFuer = null; clearInterval(quizTimer); quizTimer = null; return; }
+  $("info").textContent = t("quiz.werWeiss");
+  const sch = $("q-schieber");
+  if (quizFuer !== z.item.id) {          // neues Quiz: Regler in die Mitte
+    quizFuer = z.item.id;
+    sch.min = q.von; sch.max = q.bis; sch.value = Math.round((q.von + q.bis) / 2);
+    $("q-jahr").textContent = sch.value;
+  }
+  quizEnde = performance.now() + q.rest * 1000;
+  ["q-senden"].forEach((id) => { $(id).style.display = q.aufgedeckt ? "none" : "block"; });
+  document.querySelector("#quiz .q-regler").style.display = q.aufgedeckt ? "none" : "flex";
+  const mein = z.ich ? z.ich.quiz_tipp : null;
+  if (q.aufgedeckt) {
+    $("q-jahr").textContent = q.loesung;
+    const e = (q.ergebnis || []).find((x) => z.ich && x.name === z.ich.name);
+    $("q-info").innerHTML = "";
+    const a = document.createElement("div"); a.textContent = (datumText(q.aufnahme, q.datum) || q.loesung) + (q.ordner ? " · " + ordnerTitel(q.ordner) : ""); $("q-info").append(a);
+    const b = document.createElement("b");
+    b.textContent = e ? t("quiz.deinTipp", { tipp: e.tipp, plus: e.plus }) + (e.plus === 10 ? t("quiz.genau") : "") : t("quiz.keinTipp");
+    $("q-info").append(b);
+  } else if (!quizTimer) {
+    quizTimer = setInterval(quizInfo, 500);
+  }
+  if (!q.aufgedeckt) quizInfo();
+}
+function quizInfo() {
+  const q = z.quiz;
+  if (!q || q.aufgedeckt) { clearInterval(quizTimer); quizTimer = null; return; }
+  const rest = Math.max(0, Math.ceil((quizEnde - performance.now()) / 1000));
+  const mein = z.ich ? z.ich.quiz_tipp : null;
+  $("q-info").textContent = (mein ? t("quiz.deinTippOffen", { tipp: mein }) : "") + (z.angehalten_von ? t("quiz.angehalten") : t("quiz.noch", { n: rest }));
+  $("q-senden").textContent = mein ? t("quiz.tippAendern") : t("quiz.tippAbgeben");
+}
+$("q-schieber").oninput = (e) => { $("q-jahr").textContent = e.target.value; };
+$("q-minus").onclick = () => { const s = $("q-schieber"); s.value = +s.value - 1; $("q-jahr").textContent = s.value; };
+$("q-plus").onclick = () => { const s = $("q-schieber"); s.value = +s.value + 1; $("q-jahr").textContent = s.value; };
+$("q-senden").onclick = () => { if (navigator.vibrate) navigator.vibrate(15); senden({ typ: "antwort", jahr: +$("q-schieber").value }); };
+$("quiz-knopf").onclick = () => senden({ typ: "quiz" });
+
+function aufdeckText() {
+  return (z.aufdeckung || []).map((a) => a.name + " " + (SYMBOL[a.wert] || "") + (a.plus + a.schnell ? " +" + (a.plus + a.schnell) : "") + (a.schnell ? "⚡" : "")).join("  ");
+}
+
+// ---------- Notiz (nur Spielleiter, eine je Bild) ----------
+let notizFuer = null;
+$("notiz-knopf").onclick = () => {
+  if (!z || !z.item) return;
+  notizFuer = z.item.sha;
+  $("notiz-bild").style.backgroundImage = `url(${z.item.klein})`;
+  $("notiz-text").value = z.item.notiz || "";
+  seite("notiz");
+  $("notiz-text").focus();          // im selben Tipp, damit die Tastatur aufgeht
+};
+$("notiz-speichern").onclick = () => {
+  if (notizFuer) senden({ typ: "notiz", sha: notizFuer, text: $("notiz-text").value.trim() });
+  $("notiz-text").blur(); notizFuer = null; if (z) anwenden(z);
+};
+$("notiz-abbrechen").onclick = () => { $("notiz-text").blur(); notizFuer = null; if (z) anwenden(z); };
+
+$("beenden").onclick = () => { if (confirm(t("show.beendenFrage"))) senden({ typ: "beenden" }); };
+
+// ---------- Einstellungen (nur Spielleiter) ----------
+let einstOffen = false;
+function einstellungenZeigen() {
+  if (document.activeElement !== $("e-dauer")) { $("e-dauer").value = z.dauer; $("e-dauer-wert").textContent = z.dauer + " s"; }
+  [...$("e-kenburns").children].forEach((b) => b.classList.toggle("an", +b.dataset.wert === z.kenburns));
+  [...$("e-quiz").children].forEach((b) => b.classList.toggle("an", +b.dataset.wert === z.quiz_alle));
+  [...$("e-serie").children].forEach((b) => b.classList.toggle("an", b.dataset.wert === z.serie_ohne_herz));
+  [...$("e-sprache").children].forEach((b) => b.classList.toggle("an", b.dataset.wert === (z.sprache_tv || "de")));
+  $("e-anonym").checked = !!z.anonym;
+  $("e-weiter").checked = !!z.weiterlaufen;
+  $("e-notizen").checked = z.notizen_zeigen !== false;
+  $("e-weiter-text").textContent = z.weiterlaufen ? t("einst.weiterAn") : t("einst.weiterAus");
+  $("e-anonym-text").textContent = z.anonym ? t("einst.anonymAn") : t("einst.anonymAus");
+}
+$("einst-knopf").onclick = () => { einstOffen = true; if (z) anwenden(z); };
+$("e-zurueck").onclick = () => { einstOffen = false; if (z) anwenden(z); };
+$("e-dauer").oninput = (e) => { $("e-dauer-wert").textContent = e.target.value + " s"; };
+$("e-dauer").onchange = (e) => senden({ typ: "einstellungen", dauer: +e.target.value });
+[...$("e-kenburns").children].forEach((b) => b.onclick = () => senden({ typ: "einstellungen", kenburns: +b.dataset.wert }));
+[...$("e-quiz").children].forEach((b) => b.onclick = () => senden({ typ: "einstellungen", quiz_alle: +b.dataset.wert }));
+[...$("e-serie").children].forEach((b) => b.onclick = () => senden({ typ: "einstellungen", serie_ohne_herz: b.dataset.wert }));
+[...$("e-sprache").children].forEach((b) => b.onclick = () => senden({ typ: "einstellungen", sprache_tv: b.dataset.wert }));
+$("e-anonym").onchange = (e) => senden({ typ: "einstellungen", anonym: e.target.checked });
+$("e-weiter").onchange = (e) => senden({ typ: "einstellungen", weiterlaufen: e.target.checked });
+$("e-notizen").onchange = (e) => senden({ typ: "einstellungen", notizen_zeigen: e.target.checked });
+
+// Wischen und Halten
+(function gesten() {
+  const b = $("buehne"), k = $("karte"), ring = $("haltering");
+  let start = null, halteTimer = null, gehalten = false, hell = null;
+  const stempel = (dx, dy) => {
+    k.querySelector(".st-ja").style.opacity = Math.max(0, Math.min(1, dx / 90));
+    k.querySelector(".st-nein").style.opacity = Math.max(0, Math.min(1, -dx / 90));
+    k.querySelector(".st-herz").style.opacity = Math.max(0, Math.min(1, -dy / 90 - Math.abs(dx) / 120));
+    const weg = k.querySelector(".st-weg");
+    weg.textContent = z && z.ich && z.ich.leiter ? t("show.stempelWeg") : t("show.stempelVorschlag");
+    weg.style.opacity = Math.max(0, Math.min(1, dy / 90 - Math.abs(dx) / 120));
+  };
+  const haltenAbbrechen = () => { clearTimeout(halteTimer); ring.classList.remove("laeuft"); };
+  // Zoom mit zwei Fingern (Pinch); vergrößert verschiebt ein Finger das Bild, Doppeltippen setzt zurück
+  const zeiger = new Map(), zb = $("zoombild");
+  let pinch = null, pan = null, letzterTipp = 0;
+  let zoomGemeldet = false;
+  const zoomSetzen = () => {
+    const an = zoom.s > 1.02;
+    if (an !== zoomGemeldet) { zoomGemeldet = an; senden({ typ: "zoom", an }); }   // hält das Bild für alle an
+    zb.style.display = an ? "block" : "none"; $("zoom-hinweis").style.display = an ? "block" : "none";
+    zb.style.transform = `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.s})`;
+  };
+  zoomZurueck = () => { zoom = { s: 1, x: 0, y: 0 }; pinch = pan = null; zoomSetzen(); };
+  const abstand = () => { const [a, c] = [...zeiger.values()]; return Math.hypot(a.x - c.x, a.y - c.y); };
+  const mitte = () => { const [a, c] = [...zeiger.values()]; const r = k.getBoundingClientRect(); return { x: (a.x + c.x) / 2 - r.left, y: (a.y + c.y) / 2 - r.top }; };
+  const zoomGriff = (e, art) => {          // true = Zoom hat das Ereignis übernommen
+    if (art === "down") zeiger.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    else if (art === "move" && zeiger.has(e.pointerId)) zeiger.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    else if (art === "up") zeiger.delete(e.pointerId);
+    if (art === "down" && zeiger.size === 2 && z && z.item && z.item.art === "bild") {
+      haltenAbbrechen(); start = null; hell = null; stempel(0, 0); kl(k, ""); k.style.transform = "";
+      if (zb.dataset.url !== z.item.url) { zb.dataset.url = z.item.url; zb.src = z.item.url; }
+      const m = mitte();
+      pinch = { d0: abstand(), s0: zoom.s, x0: zoom.x, y0: zoom.y, mx: m.x, my: m.y }; pan = null;
+      return true;
+    }
+    if (pinch) {
+      if (art === "move" && zeiger.size === 2) {
+        const s = Math.max(1, Math.min(6, pinch.s0 * abstand() / pinch.d0)), m = mitte();
+        // Punkt unter den Fingern bleibt unter den Fingern
+        zoom.x = m.x - (pinch.mx - pinch.x0) * s / pinch.s0; zoom.y = m.y - (pinch.my - pinch.y0) * s / pinch.s0; zoom.s = s;
+        if (s <= 1.02) { zoom.x = 0; zoom.y = 0; }
+        zoomSetzen();
+      }
+      if (art === "up" && zeiger.size < 2) { pinch = null; if (zoom.s <= 1.02) zoomZurueck(); }
+      return true;
+    }
+    if (zoom.s > 1.02) {                   // vergrößert: verschieben statt abstimmen
+      if (art === "down") {
+        const jetzt = performance.now();
+        if (jetzt - letzterTipp < 300) { zoomZurueck(); letzterTipp = 0; return true; }
+        letzterTipp = jetzt;
+        pan = { x: e.clientX, y: e.clientY, zx: zoom.x, zy: zoom.y };
+      } else if (art === "move" && pan) {
+        zoom.x = pan.zx + e.clientX - pan.x; zoom.y = pan.zy + e.clientY - pan.y; zoomSetzen();
+      } else if (art === "up") pan = null;
+      return true;
+    }
+    return false;
+  };
+  b.addEventListener("pointerdown", (e) => {
+    if (!z || z.modus !== "show") return;
+    if (zoomGriff(e, "down")) { b.setPointerCapture(e.pointerId); return; }
+    b.setPointerCapture(e.pointerId);
+    start = { x: e.clientX, y: e.clientY, t: performance.now() }; gehalten = false;
+    const r0 = k.getBoundingClientRect();
+    const fx0 = (e.clientX - r0.left) / r0.width, fy0 = (e.clientY - r0.top) / r0.height;
+    hell = z.ich && z.ich.leiter && z.item.art === "bild" && fy0 > 0.7 && fx0 > 0.33 && fx0 < 0.67
+      ? { g0: z.item.gamma || 1, g: z.item.gamma || 1, breite: r0.width, gesendet: 0 } : null;
+    kl(k, "");
+    ring.classList.remove("laeuft"); void ring.offsetWidth; ring.classList.add("laeuft");
+    halteTimer = setTimeout(() => {
+      gehalten = true; ring.classList.remove("laeuft");
+      if (navigator.vibrate) navigator.vibrate(40);
+      senden({ typ: "halten" });
+    }, 600);
+  });
+  b.addEventListener("pointermove", (e) => {
+    if (zoomGriff(e, "move")) return;
+    if (!start || gehalten) return;
+    const dx = e.clientX - start.x, dy = e.clientY - start.y;
+    if (Math.hypot(dx, dy) > 12) haltenAbbrechen();
+    if (hell) {                                   // Spielleiter: unten Mitte waagrecht wischen = heller/dunkler
+      if (Math.abs(dx) < 12) return;
+      hell.g = Math.max(0.3, Math.min(3, hell.g0 * Math.pow(2, dx / hell.breite * 2)));
+      document.querySelectorAll("#gamma feFuncR, #gamma feFuncG, #gamma feFuncB")
+        .forEach((f) => f.setAttribute("exponent", String(hell.g0 / hell.g)));
+      k.style.filter = "url(#gamma)";
+      const a = $("hell-anzeige"); a.style.display = "block";
+      const p = Math.round((hell.g - 1) * 100);
+      a.textContent = "☀ " + (p > 0 ? "+" : "") + p + " %";
+      if (performance.now() - hell.gesendet > 120) { hell.gesendet = performance.now(); senden({ typ: "helligkeit_vorschau", gamma: hell.g }); }
+      return;
+    }
+    k.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx / 18}deg)`;
+    stempel(dx, dy);
+  });
+  const los = (e) => {
+    if (zoomGriff(e, "up")) return;
+    if (!start) return;
+    haltenAbbrechen();
+    const dx = e.clientX - start.x, dy = e.clientY - start.y;
+    const tippStart = start.t;
+    if (hell && Math.abs(dx) >= 12) {
+      senden({ typ: "helligkeit", gamma: hell.g });
+      setTimeout(() => { $("hell-anzeige").style.display = "none"; }, 700);
+      hell = null; start = null; haltenAbbrechen(); return;
+    }
+    hell = null;
+    start = null; stempel(0, 0);
+    if (gehalten) { kl(k, "zurueck"); k.style.transform = ""; return; }
+    const kurz = performance.now() - tippStart < 350 && Math.hypot(dx, dy) < 12;
+    if (z && z.quiz && !(kurz && z.ich && z.ich.leiter)) { kl(k, "zurueck"); k.style.transform = ""; return; }   // Quiz: kein Wischen
+    if (kurz && z && z.ich && z.ich.leiter && z.item.art === "bild") {   // Spielleiter: Ecke unten links/rechts = drehen
+      const r = k.getBoundingClientRect();
+      const fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+      if (fy > 0.7 && (fx < 0.33 || fx > 0.67)) {
+        if (navigator.vibrate) navigator.vibrate(20);
+        senden({ typ: "drehen", richtung: fx < 0.33 ? -1 : 1 });
+        kl(k, "zurueck"); k.style.transform = ""; return;
+      }
+    }
+    if (kurz && z && z.ich && z.ich.leiter) {   // Spielleiter: Tippen links/rechts = blättern (1×, 2×, 3×)
+      const r = k.getBoundingClientRect();
+      const fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+      if (fy <= 0.7 && (fx < 0.33 || fx > 0.67)) { tippen(fx < 0.33 ? "links" : "rechts"); kl(k, "zurueck"); k.style.transform = ""; return; }
+    }
+    let wert = 0;
+    if (dy > 100 && Math.abs(dy) > Math.abs(dx) && z.ich && z.ich.leiter) {   // Spielleiter: nach unten = aussortieren
+      const sha = z.item.sha;
+      kl(k, "flug"); k.style.transform = "translate(0,130%)"; k.style.opacity = 0;
+      if (navigator.vibrate) navigator.vibrate([20, 40, 20]);
+      senden({ typ: "aussortieren" });
+      rueckgaengig(sha);
+      setTimeout(() => { kl(k, "zurueck"); k.style.transform = ""; k.style.opacity = 1; }, 380);
+      return;
+    }
+    if (dy > 100 && Math.abs(dy) > Math.abs(dx)) wert = -2;     // alle anderen: nach unten = Löschen vorschlagen
+    else if (dy < -80 && Math.abs(dy) > Math.abs(dx)) wert = 2;
+    else if (dx > 80) wert = 1;
+    else if (dx < -80) wert = -1;
+    if (!wert) { kl(k, "zurueck"); k.style.transform = ""; return; }
+    const ziel = wert === 2 ? "translate(0,-120%)" : wert === -2 ? "translate(0,130%)" : `translate(${wert > 0 ? 130 : -130}%, 0) rotate(${wert > 0 ? 20 : -20}deg)`;
+    kl(k, "flug"); k.style.transform = ziel; k.style.opacity = 0;
+    if (navigator.vibrate) navigator.vibrate(15);
+    senden({ typ: "stimme", wert });
+    setTimeout(() => { kl(k, "zurueck"); k.style.transform = ""; k.style.opacity = 1; }, 380);
+  };
+  b.addEventListener("pointerup", los);
+  b.addEventListener("pointercancel", los);
+})();
+
+// ---------- Blättern per Tippen (Spielleiter) ----------
+// rechts: 1× nächstes Bild, 2× zehn weiter; links: 1× voriges, 2× zehn zurück, 3× an den Anfang
+let tipps = { seite: null, n: 0, timer: null };
+function tippen(seite) {
+  if (tipps.seite !== seite) { clearTimeout(tipps.timer); tipps = { seite, n: 0, timer: null }; }
+  tipps.n++;
+  if (navigator.vibrate) navigator.vibrate(10);
+  clearTimeout(tipps.timer);
+  tipps.timer = setTimeout(() => {
+    const n = tipps.n; tipps = { seite: null, n: 0, timer: null };
+    let text;
+    if (seite === "rechts") { senden({ typ: "weiter", schritt: n >= 2 ? 10 : 1 }); text = n >= 2 ? "⏩ +10" : "⏭"; }
+    else if (n >= 3) { senden({ typ: "anfang" }); text = t("show.anfang"); }
+    else { senden({ typ: "zurueck", schritt: n === 2 ? 10 : 1 }); text = n === 2 ? "⏪ −10" : "⏮"; }
+    const a = $("hell-anzeige"); a.textContent = text; a.style.display = "block";
+    setTimeout(() => { a.style.display = "none"; }, 700);
+  }, 300);
+}
+
+// ---------- Aussortieren rückgängig, Videosteuerung ----------
+let rueckTimer = null, rueckSha = null;
+function rueckgaengig(sha) {
+  rueckSha = sha; $("rueck").style.display = "flex";
+  clearTimeout(rueckTimer); rueckTimer = setTimeout(() => { $("rueck").style.display = "none"; }, 5000);
+}
+$("rueck-knopf").onclick = () => {
+  if (rueckSha) senden({ typ: "zuruecknehmen", sha: rueckSha });
+  $("rueck").style.display = "none"; $("rueck-text").textContent = t("rueck.aussortiert");
+};
+[...$("video-knoepfe").querySelectorAll("[data-s]")].forEach((b) => b.onclick = () => senden({ typ: "spulen", sekunden: +b.dataset.s }));
+$("v-weiter").onclick = () => senden({ typ: "weiter" });
+
+// ---------- Ende ----------
+function ende(e) {
+  if (!e) return;
+  $("ende-text").textContent = [
+    e.abgebrochen ? t("ende.beendetBeiHandy", { position: e.position, anzahl: e.anzahl }) : t("ende.ganzDurch"),
+    t("ende.bewertungen", { n: e.bewertet }), e.herzen + " ❤",
+    e.fotograf ? t("ende.fotografKurz", { quelle: e.fotograf.quelle }) : "",
+  ].filter(Boolean).join(" · ");
+  const box = $("vorschlaege"), liste = e.vorschlaege || [];
+  const leiter = !!(z && z.ich && z.ich.leiter);
+  box.style.display = leiter && liste.length ? "flex" : "none";
+  box.innerHTML = "";
+  if (!leiter || !liste.length) return;
+  const kopf = document.createElement("b"); kopf.textContent = t("ende.vorschlaegeTitel", { n: liste.length }); box.appendChild(kopf);
+  liste.forEach((v) => {
+    const r = document.createElement("div"); r.className = "vs" + (v.weg || v.behalten ? " erledigt" : "");
+    const img = document.createElement("img"); img.src = v.klein; img.alt = "";
+    const wer = document.createElement("span"); wer.className = "wer";
+    wer.textContent = v.weg ? t("ende.vorschlagWeg") : v.behalten ? t("ende.vorschlagBehalten") : t("ende.vorschlagWer", { namen: v.wer.join(", ") });
+    r.append(img, wer);
+    if (!v.weg && !v.behalten) {
+      const ja = document.createElement("button"); ja.textContent = t("ende.vorschlagLoeschen");
+      ja.style.background = "#e06040"; ja.style.color = "#fff";
+      ja.onclick = () => senden({ typ: "aussortieren", sha: v.sha });
+      const nein = document.createElement("button"); nein.textContent = t("ende.vorschlagLassen");
+      nein.onclick = () => senden({ typ: "aussortieren", sha: v.sha, behalten: true });
+      r.append(ja, nein);
+    }
+    box.appendChild(r);
+  });
+}
+$("neu").onclick = () => senden({ typ: "stopp" });
+
+// ---------- Menü ----------
+const menue = (an) => $("menue").classList.toggle("an", an);
+$("menue-knopf").onclick = () => menue(true);
+$("m-zu").onclick = () => menue(false);
+$("menue").onclick = (e) => { if (e.target.id === "menue") menue(false); };
+$("m-weiter").onclick = () => senden({ typ: "weiter" });
+$("m-zurueck").onclick = () => senden({ typ: "zurueck" });
+$("m-ordner").onclick = () => { senden({ typ: "stopp" }); menue(false); };
+$("m-einst").onclick = () => { menue(false); einstOffen = true; if (z) anwenden(z); };
+$("m-name").onclick = () => { angemeldet = false; menue(false); seite("anmelden"); $("name").focus(); };
+
+// ---------- Sprache am Handy ----------
+function spracheMarkieren() {
+  [...$("m-sprache").children].forEach((b) => b.classList.toggle("zweit", b.dataset.sprache !== sprache));
+}
+[...$("m-sprache").children].forEach((b) => b.onclick = () => {
+  sprache = b.dataset.sprache;
+  try { localStorage.setItem("sprache", sprache); } catch (e) { /* kein Speicher */ }
+  texteAnwenden(); spracheMarkieren();
+  delete $("liste").dataset.pfad;           // Ordnerliste neu beschriften (Wurzel hat pfad "")
+  if (version) $("m-version").textContent = t("allg.version", { datum: new Date(+version * 1000).toLocaleString(zahlSprache()) });
+  if (z) anwenden(z);
+});
+texteAnwenden(); spracheMarkieren();
+
+verbinden();
+</script>
+</body>
+</html>

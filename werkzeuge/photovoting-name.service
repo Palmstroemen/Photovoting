@@ -1,0 +1,17 @@
+# Gibt dem Server im Heimnetz zusätzlich den Namen photovoting.local (mDNS/Bonjour), ohne eigenen DNS-Server.
+# Voraussetzung (einmalig, sudo):  sudo apt install avahi-daemon avahi-utils
+# Benutzerdienst (ohne sudo; damit er ohne Anmeldung läuft: loginctl enable-linger):
+#   cp werkzeuge/photovoting-name.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload && systemctl --user enable --now photovoting-name
+[Unit]
+Description=Name photovoting.local für die Diaschau
+After=network-online.target
+
+[Service]
+# aktuelle WLAN-/LAN-Adresse ermitteln und als photovoting.local ankündigen
+ExecStart=/bin/sh -c 'exec /usr/bin/avahi-publish -a -R photovoting.local "$(ip -4 route get 1.1.1.1 | sed -n "s/.* src \\([0-9.]*\\).*/\\1/p")"'
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

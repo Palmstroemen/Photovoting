@@ -1,0 +1,51 @@
+# Photovoting – Familien-Diaschau. Start: docker compose up -d
+# Fernseher: http://<Rechner>:<PV_PORT>/tv   Handys: QR-Code am Fernseher
+x-basis: &basis
+  build: .
+  image: photovoting:dev
+  user: "1000:1000"
+  environment:
+    - PV_ORDNER=${PV_ORDNER:-photo}
+    - PV_PORT=${PV_PORT:-8080}
+    - PV_ADRESSE=${PV_ADRESSE:-}
+    - PV_ANALYSE=${PV_ANALYSE_PFAD:+/analyse}
+    # optional: Notizen in Synology Photos zurückschreiben (braucht dort die Rolle „Manager“)
+    - PV_FOTOAPP=${PV_FOTOAPP:-}
+    - PV_FOTOAPP_BEREICH=${PV_FOTOAPP_BEREICH:-photo/Archiv}
+    - NAS_IP=${NAS_IP}
+    - NAS_FREIGABE=${NAS_FREIGABE:-photo}
+    - NAS_BENUTZER=${NAS_BENUTZER}
+    - NAS_PASSWORT=${NAS_PASSWORT}
+  volumes:
+    - nas-fotos:/quellen/photo:ro
+    - ./daten:/daten
+    - ${PV_ANALYSE_PFAD:-./leer}:/analyse:ro
+
+services:
+  photovoting:
+    <<: *basis
+    restart: unless-stopped
+    network_mode: host            # Handys im WLAN erreichen den Server direkt
+
+  schreiben:                      # nur auf Befehl: aussortierte Bilder nach „~ Rest“ verschieben
+    <<: *basis
+    profiles: [schreiben]
+    command: rest
+    volumes:
+      - nas-fotos:/quellen/photo:ro
+      - nas-fotos-schreiben:/ziel/photo
+      - ./daten:/daten
+
+volumes:
+  nas-fotos:
+    driver: local
+    driver_opts:
+      type: cifs
+      device: "//${NAS_IP}/${NAS_FREIGABE:-photo}"
+      o: "addr=${NAS_IP},username=${NAS_BENUTZER},password=${NAS_PASSWORT},ro,vers=3.0,uid=1000,gid=1000,file_mode=0444,dir_mode=0555,iocharset=utf8,noserverino,actimeo=60"
+  nas-fotos-schreiben:
+    driver: local
+    driver_opts:
+      type: cifs
+      device: "//${NAS_IP}/${NAS_FREIGABE:-photo}"
+      o: "addr=${NAS_IP},username=${NAS_BENUTZER},password=${NAS_PASSWORT},vers=3.0,uid=1000,gid=1000,file_mode=0644,dir_mode=0755,iocharset=utf8,noserverino,cache=none"

@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="app.titel">Diaschau</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/favicon.svg">
+<style>
+  :root { --tinte: #f4f1ea; --leise: rgba(244,241,234,.62); --grund: #0b0b0c; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; background: var(--grund); color: var(--tinte); overflow: hidden;
+    font-family: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif; cursor: none; }
+
+  /* ---------- Show: zwei Ebenen, die sich überblenden ---------- */
+  .ebene { position: absolute; inset: 0; opacity: 0; transition: opacity 1.4s ease; overflow: hidden; }
+  .ebene.sichtbar { opacity: 1; }
+  .ebene .hinten { position: absolute; inset: -60px; background-size: cover; background-position: center;
+    filter: blur(38px) brightness(.45) saturate(1.1); }
+  .ebene .vorne { position: absolute; inset: 0; width: 100%; height: 100%; will-change: transform; }
+  .ebene img.vorne { object-fit: contain; }
+  .ebene img.vorne.fuellen { object-fit: cover; }
+  .ebene video.vorne { object-fit: contain; background: transparent; }
+  /* Serien-Duell: Bilder nebeneinander */
+  .serie { position: absolute; inset: 96px 40px 118px; display: grid; gap: 22px; }
+  .serie .kachel { position: relative; display: flex; flex-direction: column; min-height: 0; transition: opacity .5s, filter .5s; }
+  .serie .rahmen { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative; }
+  .serie .kachel img { max-width: 100%; max-height: 100%; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.55); }
+  .serie .stand { height: 46px; display: flex; align-items: center; justify-content: center; gap: 18px; font-size: 30px;
+    text-shadow: 0 2px 10px rgba(0,0,0,.8); }
+  .serie .kachel.krone img { outline: 6px solid #ffd54a; outline-offset: 2px; }
+  .serie .kachel.weg { opacity: .35; filter: grayscale(1); }
+  .serie .kachel.ohne { opacity: .55; }
+  .serie .marke { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); font-size: 44px; font-weight: 600;
+    padding: 8px 26px; border-radius: 999px; background: rgba(0,0,0,.65); white-space: nowrap; }
+  #serienkopf { position: absolute; left: 50%; top: 26px; transform: translateX(-50%); font-size: 36px; font-weight: 500;
+    padding: 8px 30px; border-radius: 999px; background: rgba(0,0,0,.5); opacity: 0; transition: opacity .4s; z-index: 4;
+    white-space: nowrap; pointer-events: none; }
+  #serienkopf.an { opacity: 1; }
+
+  /* ---------- Zwischenkarte über dem ersten Bild eines Ordners ---------- */
+  #karte { position: absolute; left: 6vw; bottom: 17vh; max-width: 80vw; opacity: 0; transform: translateY(14px);
+    transition: opacity 1.2s ease, transform 1.2s ease; text-shadow: 0 2px 24px rgba(0,0,0,.75), 0 1px 3px rgba(0,0,0,.6); }
+  #karte.sichtbar { opacity: 1; transform: none; }
+  #karte .jahr { font-size: 132px; font-weight: 200; letter-spacing: .02em; line-height: 1; margin-bottom: 10px; }
+  #karte .titel { font-size: 58px; font-weight: 500; line-height: 1.15; }
+  #karte .datum { font-size: 28px; color: var(--leise); margin-top: 12px; }
+
+  #datum { position: absolute; left: 3vw; bottom: 96px; font-size: 22px; color: var(--leise);
+    text-shadow: 0 1px 8px rgba(0,0,0,.8); transition: opacity .8s; }
+
+  /* Notiz zum Bild als Untertitel */
+  #notiz { position: absolute; left: 50%; bottom: 128px; transform: translateX(-50%); max-width: 62vw; text-align: center;
+    font-size: 34px; line-height: 1.3; font-style: italic; padding: 10px 26px; border-radius: 18px;
+    background: rgba(0,0,0,.42); text-shadow: 0 2px 10px rgba(0,0,0,.8); opacity: 0; transition: opacity .8s; }
+  #notiz.an { opacity: 1; }
+
+  /* ---------- Namensleiste unten ---------- */
+  #leiste { position: absolute; left: 0; right: 0; bottom: 0; height: 78px; display: flex; align-items: center;
+    justify-content: center; gap: 14px; padding: 0 130px;
+    background: linear-gradient(to top, rgba(0,0,0,.62), rgba(0,0,0,0)); }
+  .name { font-size: 24px; padding: 7px 18px; border-radius: 999px; background: rgba(255,255,255,.10);
+    color: var(--tinte); transition: background .3s, transform .3s, opacity .3s; white-space: nowrap; }
+  .name.weg { opacity: .35; }
+  .name.gestimmt { background: rgba(255,255,255,.30); }
+  .name.blitz { transform: scale(1.18); background: rgba(255,255,255,.55); }
+  .name b { font-weight: 600; margin-left: 10px; }
+  /* Spielmodus: Punkte fliegen beim Aufdecken über dem Namen auf */
+  .plus { position: absolute; font-size: 46px; font-weight: 700; color: #ffd54a; pointer-events: none; z-index: 5;
+    text-shadow: 0 3px 18px rgba(0,0,0,.8); white-space: nowrap; }
+  #aufgedeckt { position: absolute; left: 50%; top: 40%; transform: translate(-50%,-50%) scale(.8); font-size: 64px; font-weight: 600;
+    padding: 18px 44px; border-radius: 999px; background: rgba(0,0,0,.55); opacity: 0; pointer-events: none; z-index: 5;
+    transition: opacity .3s, transform .3s; }
+  #aufgedeckt.an { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+  /* Quiz „Wann war das?“ */
+  #quizbox { position: absolute; left: 50%; top: 46px; transform: translate(-50%, -30px); opacity: 0; pointer-events: none;
+    z-index: 5; padding: 22px 52px 26px; border-radius: 28px; background: rgba(0,0,0,.62); text-align: center;
+    transition: opacity .4s, transform .4s; min-width: 640px; }
+  #quizbox.an { opacity: 1; transform: translate(-50%, 0); }
+  #quizbox .frage { font-size: 58px; font-weight: 600; }
+  #quizbox .loesung { font-size: 96px; font-weight: 300; color: #ffd54a; line-height: 1.05; }
+  #quizbox .unter { font-size: 28px; color: var(--leise); margin-top: 8px; }
+  #quizbox .tipps { display: flex; gap: 22px; justify-content: center; flex-wrap: wrap; font-size: 30px; margin-top: 14px; }
+  #quizbox .tipps b { color: #ffd54a; margin-left: 6px; }
+  /* QR-Code zum Mitmachen: in der Show nur, solange angehalten ist */
+  #mini-qr { position: absolute; right: 50px; bottom: 110px; display: flex; flex-direction: column; align-items: center; gap: 14px;
+    font-size: 28px; font-weight: 500; color: var(--tinte); text-shadow: 0 2px 12px rgba(0,0,0,.8);
+    opacity: 0; transform: scale(.85); transition: opacity .5s, transform .5s; pointer-events: none; }
+  #mini-qr.an { opacity: 1; transform: none; }
+  #mini-qr img { width: 280px; height: 280px; border-radius: 18px; background: #fff; padding: 12px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+
+  #hinweis { position: absolute; left: 50%; top: 46%; transform: translate(-50%,-50%) scale(.9); font-size: 46px; padding: 18px 36px;
+    border-radius: 999px; background: rgba(0,0,0,.6); opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; z-index: 6; }
+  #laedt { position: absolute; right: 40px; top: 34px; font-size: 20px; color: var(--leise); background: rgba(0,0,0,.5);
+    padding: 8px 18px; border-radius: 999px; opacity: 0; transition: opacity .4s; }
+  #laedt.an { opacity: 1; }
+  #hinweis.an { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+  .flieger { position: absolute; font-size: 54px; pointer-events: none; z-index: 4;
+    filter: drop-shadow(0 0 10px rgba(255,90,120,.65)) drop-shadow(0 4px 10px rgba(0,0,0,.5)); }
+  #pause { position: absolute; top: 34px; right: 40px; font-size: 30px; padding: 10px 22px; border-radius: 999px;
+    background: rgba(0,0,0,.55); display: none; }
+  #position { position: absolute; top: 34px; left: 40px; font-size: 18px; color: var(--leise); opacity: 0;
+    transition: opacity .6s; }
+  #pause.an { display: block; }
+
+  /* ---------- Bühnen außerhalb der Show ---------- */
+  /* Bühnen sind für 1920×1080 gebaut und werden auf jede Fenstergröße skaliert (--s, siehe skalieren()). */
+  .buehne, #ende { left: 50%; top: 50%; width: 1920px; height: 1080px; transform: translate(-50%, -50%) scale(var(--s, 1)); }
+  .buehne { position: absolute; display: none; overflow: hidden;
+    background: radial-gradient(ellipse at 30% 20%, #2a2233 0%, #121016 55%, #08080a 100%); }
+  .buehne.an { display: block; }
+  .buehne h1 { font-weight: 250; letter-spacing: .01em; }
+  .qr { background: #fff; border-radius: 22px; padding: 16px; box-shadow: 0 20px 70px rgba(0,0,0,.55); }
+  .glanz { animation: glanz 3.2s ease-in-out infinite; }
+  @keyframes glanz { 0%,100% { box-shadow: 0 20px 70px rgba(0,0,0,.55), 0 0 0 0 rgba(232,176,74,.0); }
+                     50% { box-shadow: 0 20px 70px rgba(0,0,0,.55), 0 0 0 14px rgba(232,176,74,.22); } }
+
+  /* Start: noch niemand da */
+  #start { text-align: center; }
+  #start .mitte { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 34px; }
+  #start h1 { font-size: 86px; }
+  #start .qr { width: 420px; height: 420px; }
+  #start p { font-size: 30px; color: var(--leise); }
+  #start .hinter { position: absolute; inset: -40px; display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px;
+    opacity: .16; filter: blur(2px) saturate(.8); transform: rotate(-4deg) scale(1.1); }
+  #start .hinter div { aspect-ratio: 1; background: #222 center/cover; border-radius: 10px; }
+
+  /* Ordnerwahl: Karussell */
+  #wahl .kopf { position: absolute; left: 90px; right: 90px; top: 50px; display: flex; flex-direction: column; gap: 6px; }
+  #wahl .kopf .zeile { display: flex; align-items: baseline; gap: 26px; min-width: 0; }
+  #wahl .kopf h1 { font-size: 64px; line-height: 1.1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #wahl .kopf .wer { flex: none; margin-left: auto; font-size: 26px; color: var(--leise); }
+  #wahl .pfad { font-size: 24px; color: var(--leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.2em; }
+  #band { position: absolute; left: 0; right: 0; top: 230px; height: 560px; display: flex; align-items: center; gap: 46px;
+    padding: 0 960px; overflow: hidden; }
+  .karte { flex: none; width: 440px; transition: transform .45s cubic-bezier(.2,.8,.2,1), opacity .45s, filter .45s;
+    opacity: .5; filter: saturate(.6) brightness(.8); transform: scale(.86); }
+  .karte.fokus { opacity: 1; filter: none; transform: scale(1.08); }
+  .karte .mosaik { width: 440px; height: 330px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr;
+    gap: 5px; border-radius: 20px; overflow: hidden; background: #1c1a20; box-shadow: 0 24px 60px rgba(0,0,0,.55); }
+  .karte .mosaik.eins { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+  .karte .mosaik div { background: #2a2830 center/cover; }
+  .karte.fokus .mosaik { outline: 4px solid rgba(232,176,74,.85); outline-offset: 6px; }
+  .karte .kname { margin-top: 26px; font-size: 34px; font-weight: 500; text-align: center; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; }
+  .karte .zahl { text-align: center; font-size: 20px; color: var(--leise); margin-top: 6px; }
+  #wahl .mini-weg {
+    font-size: 20px; color: var(--leise); }
+  #wahl .mini img { width: 120px; height: 120px; padding: 6px; border-radius: 12px; }
+
+  /* Lobby */
+  #lobby .links { position: absolute; left: 110px; top: 0; bottom: 250px; width: 520px; display: flex; flex-direction: column;
+    justify-content: center; align-items: center; gap: 28px; text-align: center; }
+  #lobby .links .qr { width: 400px; height: 400px; }
+  #lobby .links b { font-size: 40px; font-weight: 500; }
+  #lobby .links span { font-size: 22px; color: var(--leise); }
+  #lobby .rechts { position: absolute; left: 740px; right: 100px; top: 80px; bottom: 260px; display: flex; flex-direction: column;
+    min-width: 0; overflow: hidden; }
+  /* Kurzanleitung: Mini-Handys führen nacheinander die Gesten vor (Zyklus 12 s, je 2 s) */
+  #anleitung { position: absolute; left: 110px; right: 100px; bottom: 36px; height: 196px; display: flex; gap: 18px; }
+  #anleitung .geste { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 10px;
+    background: rgba(255,255,255,.045); border-radius: 18px; padding: 16px 8px 12px; animation: hervor 12s infinite; }
+  #anleitung .handy { position: relative; width: 66px; height: 112px; border: 3px solid #8a8a8a; border-radius: 14px; overflow: hidden; }
+  #anleitung .bildchen { position: absolute; inset: 9px 7px; border-radius: 6px;
+    background: linear-gradient(135deg, #5f8fbf, #c9a46a); animation: 12s infinite; }
+  #anleitung .zeichen { position: absolute; left: 50%; top: 50%; font-size: 30px; transform: translate(-50%, -50%) scale(0);
+    animation: zeigen 12s infinite; }
+  #anleitung .text { font-size: 22px; color: var(--tinte); text-align: center; line-height: 1.2; }
+  #anleitung .text small { display: block; font-size: 17px; color: var(--leise); }
+  #anleitung .geste:nth-child(2), #anleitung .geste:nth-child(2) * { animation-delay: 2s; }
+  #anleitung .geste:nth-child(3), #anleitung .geste:nth-child(3) * { animation-delay: 4s; }
+  #anleitung .geste:nth-child(4), #anleitung .geste:nth-child(4) * { animation-delay: 6s; }
+  #anleitung .geste:nth-child(5), #anleitung .geste:nth-child(5) * { animation-delay: 8s; }
+  #anleitung .geste:nth-child(6), #anleitung .geste:nth-child(6) * { animation-delay: 10s; }
+  #anleitung .g-rechts .bildchen { animation-name: w-rechts; }
+  #anleitung .g-oben .bildchen { animation-name: w-oben; }
+  #anleitung .g-links .bildchen { animation-name: w-links; }
+  #anleitung .g-unten .bildchen { animation-name: w-unten; }
+  #anleitung .g-halten .bildchen { animation-name: w-halten; }
+  #anleitung .g-zoom .bildchen { animation-name: w-zoom; }
+  @keyframes hervor { 0%, 17% { background: rgba(255,213,74,.16); transform: translateY(-6px); } 20%, 100% { background: rgba(255,255,255,.045); transform: none; } }
+  @keyframes zeigen { 0%, 6% { transform: translate(-50%, -50%) scale(0); opacity: 0; } 9% { transform: translate(-50%, -50%) scale(1.3); opacity: 1; }
+    15% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 18%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0; } }
+  @keyframes w-rechts { 0%, 1% { transform: none; opacity: 1; } 7% { transform: translateX(80px) rotate(18deg); opacity: 0; } 8%, 15% { transform: none; opacity: 0; } 18%, 100% { transform: none; opacity: 1; } }
+  @keyframes w-links { 0%, 1% { transform: none; opacity: 1; } 7% { transform: translateX(-80px) rotate(-18deg); opacity: 0; } 8%, 15% { transform: none; opacity: 0; } 18%, 100% { transform: none; opacity: 1; } }
+  @keyframes w-oben { 0%, 1% { transform: none; opacity: 1; } 7% { transform: translateY(-110px); opacity: 0; } 8%, 15% { transform: none; opacity: 0; } 18%, 100% { transform: none; opacity: 1; } }
+  @keyframes w-unten { 0%, 1% { transform: none; opacity: 1; } 7% { transform: translateY(110px); opacity: 0; } 8%, 15% { transform: none; opacity: 0; } 18%, 100% { transform: none; opacity: 1; } }
+  @keyframes w-halten { 0%, 2% { transform: none; filter: none; } 6%, 15% { transform: scale(.93); filter: brightness(.55); } 18%, 100% { transform: none; filter: none; } }
+  @keyframes w-zoom { 0%, 2% { transform: none; } 9%, 14% { transform: scale(1.9); } 18%, 100% { transform: none; } }
+  #lobby .ueber { font-size: 26px; color: var(--leise); text-transform: uppercase; letter-spacing: .16em; }
+  #lobby h1 { font-size: 76px; margin: 10px 0 8px; line-height: 1.05; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  #lobby .zahl { font-size: 26px; color: var(--leise); margin-bottom: 30px; }
+  #lobby .streifen { display: flex; gap: 12px; margin-bottom: 28px; flex: none; }
+  #lobby .streifen div { flex: 0 1 250px; min-width: 0; height: 170px; border-radius: 14px; background: #222 center/cover; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+  #spieler { display: flex; flex-wrap: wrap; gap: 18px; }
+  .spieler { font-size: 34px; padding: 14px 30px; border-radius: 999px; background: rgba(255,255,255,.1);
+    animation: rein .6s cubic-bezier(.2,1.6,.4,1) both; }
+  .spieler.weg { opacity: .35; }
+  @keyframes rein { from { transform: scale(.2) translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+  #lobby .rechts > * { flex: none; }
+  #lobby .warte { font-size: 28px; color: var(--leise); margin-bottom: 14px; }
+  #lobby .warte:empty { display: none; }
+  #lobby .warte.fort { color: var(--tinte); }
+  #lobby .warte.modus { color: #ffd54a; }
+
+  /* Countdown */
+  #countdown { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; z-index: 5;
+    background: rgba(8,8,10,.55); }
+  #countdown.an { display: flex; }
+  #countdown div { font-size: 340px; font-weight: 200; animation: puls 1s ease-out both; }
+  @keyframes puls { from { transform: scale(1.6); opacity: 0; } 30% { opacity: 1; } to { transform: scale(.9); opacity: .9; } }
+
+  /* ---------- Ende ---------- */
+  #ende { position: absolute; display: none; padding: 70px 80px 110px; align-items: center; justify-content: center; gap: 70px;
+    background: radial-gradient(ellipse at 30% 20%, #2a2233 0%, #121016 55%, #08080a 100%); }
+  #ende.an { display: flex; }
+  #ende .zahlen { font-size: 30px; line-height: 1.7; }
+  #ende .rang-titel { margin-top: 18px; color: #ffd54a; font-weight: 600; }
+  #ende .sieger { font-size: 40px; font-weight: 600; }
+  #ende .titel-zeile { margin-top: 14px; color: var(--leise); }
+  #ende .zahlen b { font-size: 64px; font-weight: 300; display: block; line-height: 1.1; margin-bottom: 18px; }
+  #ende .lieblings img { max-width: 900px; max-height: 620px; border-radius: 16px; box-shadow: 0 20px 80px rgba(0,0,0,.6); }
+  #ende .lieblings div { font-size: 24px; color: var(--leise); margin-top: 14px; text-align: center; }
+
+  #verbindung { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); font-size: 18px;
+    background: rgba(160,40,40,.8); padding: 8px 18px; border-radius: 999px; display: none; }
+  #ton { position: absolute; top: 34px; right: 40px; font-size: 18px; color: var(--leise); display: none; cursor: pointer; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="gamma" color-interpolation-filters="sRGB">
+  <feComponentTransfer><feFuncR type="gamma" exponent="1"/><feFuncG type="gamma" exponent="1"/><feFuncB type="gamma" exponent="1"/></feComponentTransfer>
+</filter></svg>
+<div class="ebene" id="e0"></div>
+<div class="ebene" id="e1"></div>
+
+<div id="karte"><div class="jahr"></div><div class="titel"></div><div class="datum"></div></div>
+<div id="datum"></div>
+<div id="position"></div>
+<div id="pause"></div>
+
+<section class="buehne" id="start">
+  <div class="hinter" id="start-hinter"></div>
+  <div class="mitte">
+    <h1 data-i18n="app.titel">Diaschau</h1>
+    <img class="qr glanz" src="/qr.svg" alt="QR-Code" data-i18n-alt="allg.qrCode">
+    <p data-i18n="start.text">Scannen und mitmachen – wer zuerst kommt, wählt den Ordner.</p>
+  </div>
+</section>
+
+<section class="buehne" id="wahl">
+  <div class="kopf">
+    <div class="pfad" id="wahl-pfad"></div>
+    <div class="zeile"><h1 id="wahl-titel"></h1><div class="wer" id="wahl-wer"></div></div>
+  </div>
+  <div id="band"></div>
+</section>
+
+<section class="buehne" id="lobby">
+  <div class="links">
+    <img class="qr glanz" src="/qr.svg" alt="QR-Code" data-i18n-alt="allg.qrCode">
+    <b data-i18n="lobby.scannen">Scannen und mitmachen!</b>
+    <span id="lobby-adresse"></span>
+  </div>
+  <div class="rechts">
+    <div class="ueber" data-i18n="lobby.heute">Heute schauen wir</div>
+    <h1 id="lobby-titel"></h1>
+    <div class="zahl" id="lobby-zahl"></div>
+    <div class="streifen" id="lobby-streifen"></div>
+    <div class="warte fort" id="lobby-fort"></div>
+    <div class="warte modus" id="lobby-modus"></div>
+    <div class="warte" id="lobby-warte"></div>
+    <div id="spieler"></div>
+  </div>
+  <div id="anleitung">
+    <div class="geste g-rechts"><div class="handy"><div class="bildchen"></div><div class="zeichen">❤️</div></div>
+      <div class="text"><span data-i18n="anleitung.rechts">→ schön</span><small data-i18n="anleitung.rechtsK">nach rechts wischen</small></div></div>
+    <div class="geste g-oben"><div class="handy"><div class="bildchen"></div><div class="zeichen" style="font-size:19px;white-space:nowrap">❤️❤️❤️</div></div>
+      <div class="text"><span data-i18n="anleitung.oben">↑ Liebling</span><small data-i18n="anleitung.obenK">nach oben wischen</small></div></div>
+    <div class="geste g-links"><div class="handy"><div class="bildchen"></div><div class="zeichen">😕</div></div>
+      <div class="text"><span data-i18n="anleitung.links">← naja</span><small data-i18n="anleitung.linksK">nach links wischen</small></div></div>
+    <div class="geste g-unten"><div class="handy"><div class="bildchen"></div><div class="zeichen">🗑</div></div>
+      <div class="text"><span data-i18n="anleitung.unten">↓ löschen?</span><small data-i18n="anleitung.untenK">nach unten: vorschlagen</small></div></div>
+    <div class="geste g-halten"><div class="handy"><div class="bildchen"></div><div class="zeichen">⏸</div></div>
+      <div class="text"><span data-i18n="anleitung.halten">Pause</span><small data-i18n="anleitung.haltenK">tippen und halten</small></div></div>
+    <div class="geste g-zoom"><div class="handy"><div class="bildchen"></div><div class="zeichen">🔍</div></div>
+      <div class="text"><span data-i18n="anleitung.zoom">Zoomen</span><small data-i18n="anleitung.zoomK">mit zwei Fingern</small></div></div>
+  </div>
+</section>
+<div id="countdown"></div>
+
+<section id="ende">
+  <div class="zahlen" id="ende-zahlen"></div>
+  <div class="lieblings" id="ende-bild"></div>
+</section>
+
+<div id="notiz"></div>
+<div id="aufgedeckt" data-i18n="show.aufgedeckt">Aufgedeckt!</div>
+<div id="quizbox"></div>
+<div id="serienkopf"></div>
+<div id="leiste"></div>
+<div id="mini-qr"><img src="/qr.svg" alt=""><span data-i18n="show.miniQr">Scannen und mitmachen</span></div>
+<div id="version" style="position:absolute;left:18px;bottom:10px;font-size:13px;color:rgba(244,241,234,.3)"></div>
+<div id="hinweis"></div>
+<div id="laedt" data-i18n="show.videoLaedt">Video lädt …</div>
+<div id="verbindung" data-i18n="tv.verbindung">Verbindung zum Server unterbrochen …</div>
+<div id="ton" data-i18n="tv.ton">🔇 Klicken für Ton</div>
+
+<script>
+"use strict";
+let version = null;
+const $ = (id) => document.getElementById(id);
+
+// ---------- Sprache: Texte aus web/i18n/<sprache>.json (setzt der Server hier ein) ----------
+const TEXTE = __TEXTE__;
+let sprache = "de";                 // am Fernseher: z.sprache_tv vom Server
+function t(schluessel, werte) {
+  werte = werte || {};
+  let s = (TEXTE[sprache] || {})[schluessel];
+  if (s === undefined) s = (TEXTE.de || {})[schluessel];
+  if (s === undefined) return schluessel;
+  if (s && typeof s === "object") {           // Mehrzahl: {"one": …, "other": …}
+    let form = "other";
+    if (typeof werte.n === "number") { try { form = new Intl.PluralRules(sprache).select(werte.n); } catch (e) { /* bleibt other */ } }
+    s = s[form] !== undefined ? s[form] : s.other;
+  }
+  return String(s).replace(/\{(\w+)\}/g, (ganz, k) => (werte[k] !== undefined && werte[k] !== null ? werte[k] : ganz));
+}
+const zahlSprache = () => (sprache === "de" ? "de-AT" : sprache);
+const zahl = (n) => Number(n).toLocaleString(zahlSprache());
+// Aufnahmedatum (ISO) in der aktuellen Sprache, sonst der deutsche Text vom Server
+function datumText(aufnahme, datum) {
+  if (aufnahme) {
+    const d = new Date(aufnahme);
+    if (!isNaN(d)) return d.toLocaleDateString(sprache === "en" ? "en-GB" : sprache, { day: "numeric", month: "long", year: "numeric" });
+  }
+  return datum || "";
+}
+// Datum eines Bildes: leer, wenn der Server keines schickt (z. B. das Quizbild, das verdeckt bleiben soll)
+const itemDatum = (it) => (it && it.datum && !(z && z.quiz) ? datumText(it.aufnahme, it.datum) : "");
+// Reine Monatsordner kommen als „§2025-07“ und werden zu „Juli 2025“ / „July 2025“
+function ordnerTitel(s) {
+  const m = typeof s === "string" ? s.match(/^§(\d{4})-(\d\d)$/) : null;
+  if (!m) return s;
+  return new Date(+m[1], +m[2] - 1, 1).toLocaleDateString(sprache === "en" ? "en-GB" : sprache, { month: "long", year: "numeric" });
+}
+function texteAnwenden() {
+  document.documentElement.lang = sprache;
+  document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-alt]").forEach((el) => { el.alt = t(el.dataset.i18nAlt); });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+  document.querySelectorAll("[data-i18n-aria-label]").forEach((el) => { el.setAttribute("aria-label", t(el.dataset.i18nAriaLabel)); });
+}
+
+function skalieren() {
+  document.documentElement.style.setProperty("--s", Math.min(innerWidth / 1920, innerHeight / 1080));
+}
+skalieren(); addEventListener("resize", skalieren);
+let ws, z = null, aktuell = null, ebeneNr = 0, animation = null, letzteJahr = null, kartenTimer = null;
+let tonErlaubt = true;
+const vorgeladen = new Map();
+const vorherGestimmt = new Set();
+
+function verbinden() {
+  ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+  ws.onopen = () => { $("verbindung").style.display = "none"; ws.send(JSON.stringify({ typ: "hallo", rolle: "tv", seite: "__VERSION__" })); };
+  ws.onclose = () => { $("verbindung").style.display = "block"; setTimeout(verbinden, 2000); };
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.typ === "stimme") { fliegen(m.name, m.wert); return; }
+    if (m.typ === "spulen") { spulen(m.sekunden, m.id); return; }
+    if (m.typ === "helligkeit") { gammaVorschau(m.gamma, m.id); return; }
+    if (m.typ === "aussortiert") { hinweis(t("show.aussortiertHinweis")); return; }
+    if (m.typ !== "zustand") return;
+    if (version && m.version !== version) { location.reload(); return; }   // Server wurde aktualisiert
+    version = m.version;
+    $("version").textContent = t("allg.version", { datum: new Date(+version * 1000).toLocaleString(zahlSprache()) });
+    anwenden(m);
+  };
+}
+function senden(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
+
+function anwenden(neu) {
+  const alt = z; z = neu;
+  const neueSprache = z.sprache_tv === "en" ? "en" : "de";
+  if (neueSprache !== sprache) spracheWechseln(neueSprache);
+  const ohneLeiter = z.modus === "auswahl" && !z.leiter;
+  $("start").classList.toggle("an", ohneLeiter);
+  $("wahl").classList.toggle("an", z.modus === "auswahl" && !!z.leiter);
+  $("lobby").classList.toggle("an", z.modus === "lobby" || z.modus === "countdown");
+  $("ende").classList.toggle("an", z.modus === "ende");
+  $("mini-qr").classList.toggle("an", z.modus === "show" && !!z.angehalten_von);
+  $("version").style.display = z.modus === "show" ? "none" : "block";
+  leiste();
+  if (z.modus !== "show" || (z.item && z.item.art !== "video")) $("laedt").classList.remove("an");
+  if (z.modus !== "show") { $("quizbox").classList.remove("an"); $("serienkopf").classList.remove("an"); }
+  if (z.modus !== "show") { $("notiz").classList.remove("an"); ausblenden(); aktuell = null; letzteJahr = null; $("ton").style.display = "none"; }
+  if (ohneLeiter) startbild(z.startbilder);
+  else if (z.modus === "auswahl") auswahl(z.ordner, z.fokus);
+  if (z.modus === "lobby" || z.modus === "countdown") lobby(z);
+  countdown(z.modus === "countdown" ? z.countdown : null);
+  if (z.modus === "ende") ende(z.ende);
+  if (z.modus === "show") {
+    if (!aktuell || aktuell.id !== z.item.id || aktuell.pos !== z.position[0] || aktuell.drehung !== z.item.drehung
+        || aktuell.gamma !== z.item.gamma)
+      zeigen(z.item, z.position, z.rest);
+    else notizZeigen();               // z. B. Notiz gerade gespeichert oder Anzeige umgeschaltet
+    (z.vorlauf || []).forEach(vorladen);
+    pause(z.angehalten_von);
+    aufdecken(z.aufdeckung, z.item.id + ":" + z.position[0]);
+    quizbox(z.quiz, z.item.id);
+    serieStand(z.serie, z.item);
+    $("position").textContent = z.position[0] + " / " + z.position[1];
+  }
+}
+
+// Sprache am Fernseher umgestellt: feste Texte tauschen, zwischengespeicherte Ansichten neu aufbauen
+function spracheWechseln(neu) {
+  sprache = neu;
+  texteAnwenden();
+  bandPfad = null;                                   // Karussell neu beschriften
+  if (version) $("version").textContent = t("allg.version", { datum: new Date(+version * 1000).toLocaleString(zahlSprache()) });
+  if (z && z.modus === "show" && z.item && aktuell) {   // laufendes Bild nicht neu starten, nur Texte tauschen
+    $("datum").textContent = [itemDatum(z.item), z.item.quelle].filter(Boolean).join("  ·  ");
+    if (z.item.titel) {
+      $("karte").querySelector(".titel").textContent = ordnerTitel(z.item.titel);
+      $("karte").querySelector(".datum").textContent = itemDatum(z.item);
+    }
+  }
+}
+
+// ---------- Namensleiste ----------
+function leiste() {
+  const l = $("leiste");
+  const namen = z.teilnehmer || [];
+  l.innerHTML = "";
+  namen.forEach((t) => {
+    const d = document.createElement("div");
+    const gestimmt = z.quiz ? (z.quiz.geantwortet || []).includes(t.name) : t.gestimmt;
+    d.className = "name" + (t.da ? "" : " weg") + (gestimmt ? " gestimmt" : "");
+    d.dataset.name = t.name;
+    d.textContent = (t.zoomt ? "🔍 " : "") + t.name + (z.spielmodus === "geschmack" && gestimmt && !z.aufdeckung && !(z.quiz && z.quiz.aufgedeckt) ? " ✓" : "");
+    if (z.spielmodus === "geschmack" && z.modus === "show") { const b = document.createElement("b"); b.textContent = t.punkte || 0; d.appendChild(b); }
+    if (t.gestimmt && !vorherGestimmt.has(t.name)) {
+      d.classList.add("blitz");
+      setTimeout(() => d.classList.remove("blitz"), 450);
+    }
+    l.appendChild(d);
+  });
+  vorherGestimmt.clear();
+  namen.filter((t) => t.gestimmt).forEach((t) => vorherGestimmt.add(t.name));
+  l.style.display = z.modus === "show" ? "flex" : "none";
+}
+
+// ---------- Start, Ordnerwahl, Lobby, Countdown ----------
+function mosaik(shas) {
+  const m = document.createElement("div");
+  m.className = "mosaik" + (shas.length < 4 ? " eins" : "");
+  (shas.length < 4 ? shas.slice(0, 1) : shas).forEach((sha) => {
+    const d = document.createElement("div"); d.style.backgroundImage = `url(/vorschau/${sha}.jpg)`; m.appendChild(d);
+  });
+  if (!shas.length) m.appendChild(document.createElement("div"));
+  return m;
+}
+
+let startGefuellt = false;
+function startbild(shas) {
+  if (startGefuellt || !shas) return;
+  const h = $("start-hinter"); h.innerHTML = "";
+  for (let k = 0; k < 64 && shas.length; k++) {
+    const d = document.createElement("div"); d.style.backgroundImage = `url(/vorschau/${shas[k % shas.length]}.jpg)`; h.appendChild(d);
+  }
+  startGefuellt = shas.length > 0;
+}
+
+let bandPfad = null;
+function auswahl(o, fokus) {
+  $("wahl-titel").textContent = o.pfad ? ordnerTitel(o.name) : t("wahl.alleOrdner");
+  $("wahl-wer").textContent = t("wahl.waehlt", { name: z.leiter });
+  $("wahl-pfad").textContent = o.pfad ? o.pfad.split("/").slice(1, -1).join("  ›  ") : "";
+  const band = $("band");
+  if (bandPfad !== o.pfad) {
+    bandPfad = o.pfad;
+    band.innerHTML = "";
+    o.unterordner.forEach((u) => {
+      const k = document.createElement("div"); k.className = "karte"; k.dataset.pfad = u.pfad;
+      k.appendChild(mosaik(u.mosaik));
+      const n = document.createElement("div"); n.className = "kname"; n.textContent = ordnerTitel(u.name); k.appendChild(n);
+      const c = document.createElement("div"); c.className = "zahl"; c.textContent = t("allg.fotosVideos", { n: u.anzahl, anzahl: zahl(u.anzahl) }); k.appendChild(c);
+      band.appendChild(k);
+    });
+  }
+  const karten = [...band.children];
+  const ziel = karten.find((k) => k.dataset.pfad === fokus) || karten[0];
+  karten.forEach((k) => k.classList.toggle("fokus", k === ziel));
+  if (ziel) band.scrollTo({ left: ziel.offsetLeft - band.clientWidth / 2 + ziel.offsetWidth / 2, behavior: "smooth" });
+}
+
+function lobby(z) {
+  const g = z.gewaehlt;
+  $("lobby-titel").textContent = ordnerTitel(g.name);
+  $("lobby-zahl").textContent = t("allg.fotosVideos", { n: g.anzahl, anzahl: zahl(g.anzahl) });
+  $("lobby-adresse").textContent = z.adresse.replace(/^https?:\/\//, "").replace(/\/$/, "");
+  const st = $("lobby-streifen");
+  if (st.dataset.pfad !== g.pfad) {
+    st.dataset.pfad = g.pfad; st.innerHTML = "";
+    g.mosaik.forEach((sha) => { const d = document.createElement("div"); d.style.backgroundImage = `url(/vorschau/${sha}.jpg)`; st.appendChild(d); });
+  }
+  const sp = $("spieler");
+  const namen = z.teilnehmer.map((t) => t.name);
+  [...sp.children].forEach((c) => { if (!namen.includes(c.dataset.name)) c.remove(); });
+  z.teilnehmer.forEach((t) => {
+    let c = [...sp.children].find((c) => c.dataset.name === t.name);
+    if (!c) { c = document.createElement("div"); c.className = "spieler"; c.dataset.name = t.name; sp.appendChild(c); }
+    c.classList.toggle("weg", !t.da);
+    c.textContent = (t.leiter ? "👑 " : "") + t.name;
+  });
+  $("lobby-warte").textContent = z.leiter ? t("lobby.warteAuf", { name: z.leiter }) : "";
+  const f = g.fortsetzung;
+  $("lobby-modus").textContent = z.spielmodus === "geschmack" ? t("lobby.modusGeschmackTv") : "";
+  const fDatum = f ? datumText(f.aufnahme, f.datum) : "";
+  $("lobby-fort").textContent = f ? t("lobby.fortsetzungTv", { position: f.position, anzahl: f.anzahl }) + (fDatum ? " · " + fDatum : "") : "";
+}
+
+let countdownTimer = null, countdownZahl = null;
+function countdown(rest) {
+  const c = $("countdown");
+  if (rest === null) { c.classList.remove("an"); clearInterval(countdownTimer); countdownTimer = null; countdownZahl = null; return; }
+  if (countdownTimer) return;
+  c.classList.add("an");
+  const ende = performance.now() + rest * 1000;
+  const zeichnen = () => {
+    const n = Math.min(3, Math.ceil((ende - performance.now()) / 1000));
+    if (n !== countdownZahl && n > 0) {
+      countdownZahl = n; c.innerHTML = ""; const d = document.createElement("div"); d.textContent = n; c.appendChild(d);
+    }
+  };
+  zeichnen(); countdownTimer = setInterval(zeichnen, 100);
+}
+
+// ---------- Ende ----------
+function ende(e) {
+  if (!e) return;
+  $("ende-zahlen").innerHTML = "";
+  const b = document.createElement("b");
+  b.textContent = e.abgebrochen ? t("ende.bisZumNaechstenMal") : t("ende.danke");
+  $("ende-zahlen").appendChild(b);
+  if (e.abgebrochen) { const d = document.createElement("div"); d.textContent = t("ende.beendetBeiTv", { position: e.position, anzahl: e.anzahl }); $("ende-zahlen").appendChild(d); }
+  [t("ende.gezeigt", { gesehen: e.gesehen, anzahl: e.anzahl }), t("ende.bewertungen", { n: e.bewertet }), t("ende.herzen", { n: e.herzen })].forEach((text) => {
+    const d = document.createElement("div"); d.textContent = text; $("ende-zahlen").appendChild(d);
+  });
+  if (e.rangliste && e.rangliste.length) {
+    const h = document.createElement("div"); h.className = "rang-titel"; h.textContent = t("ende.rangTitel"); $("ende-zahlen").appendChild(h);
+    e.rangliste.slice(0, 4).forEach(([name, n], k) => {
+      const d = document.createElement("div"); d.textContent = (["🥇", "🥈", "🥉"][k] || "•") + " " + name + ": " + t("ende.punkte", { n });
+      if (k === 0) d.className = "sieger";
+      $("ende-zahlen").appendChild(d);
+    });
+    if (e.zeitreisender) {
+      const d = document.createElement("div"); d.className = "titel-zeile";
+      d.textContent = t("ende.zeitreisender", { name: e.zeitreisender.name, n: e.zeitreisender.punkte });
+      $("ende-zahlen").appendChild(d);
+    }
+    if (e.wellenlaenge) {
+      const d = document.createElement("div"); d.className = "titel-zeile";
+      d.textContent = t("ende.wellenlaenge", { namen: e.wellenlaenge.namen.join(" & "), prozent: e.wellenlaenge.prozent });
+      $("ende-zahlen").appendChild(d);
+    }
+  } else (e.herzen_je_person || []).slice(0, 6).forEach(([name, n], k) => {
+    const d = document.createElement("div"); d.textContent = (["🥇", "🥈", "🥉"][k] || "•") + " " + name + ": " + n + " ❤";
+    $("ende-zahlen").appendChild(d);
+  });
+  if (e.fotograf) {
+    const d = document.createElement("div"); d.className = "titel-zeile";
+    d.textContent = t("ende.fotograf", { quelle: e.fotograf.quelle, herzen: e.fotograf.herzen, n: e.fotograf.bilder });
+    $("ende-zahlen").appendChild(d);
+  }
+  const eb = $("ende-bild"); eb.innerHTML = "";
+  if (e.bestes) {
+    const img = new Image(); img.src = e.bestes.art === "video" ? e.bestes.klein : e.bestes.url; eb.appendChild(img);
+    const unter = document.createElement("div");
+    const bDatum = e.bestes.datum ? datumText(e.bestes.aufnahme, e.bestes.datum) : "";
+    unter.textContent = t("ende.lieblingsbild") + (bDatum ? " · " + bDatum : "") +
+      (e.bestes_von.length ? " · ❤ " + e.bestes_von.join(", ") : "");
+    eb.appendChild(unter);
+  }
+}
+
+// ---------- Show ----------
+const videoBlobs = new Map();   // url -> Promise<objectURL>: ganze Videos vorab im Speicher, damit nichts ruckelt
+function videoHolen(url, dauer) {
+  if (dauer && dauer > 120) {               // lange Videos nicht in den Speicher laden, sondern streamen
+    fetch(url, { method: "HEAD" }).catch(() => {});   // stößt nur das Umwandeln am Server an
+    return Promise.resolve(url);
+  }
+  if (!videoBlobs.has(url)) {
+    videoBlobs.set(url, fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); })
+      .then((b) => URL.createObjectURL(b)).catch(() => { videoBlobs.delete(url); return url; }));
+    while (videoBlobs.size > 6) {          // älteste freigeben, aber nie das laufende
+      const [alt, p] = videoBlobs.entries().next().value;
+      const laeuft = document.querySelector(".ebene video");
+      videoBlobs.delete(alt);
+      p.then((u) => { if (u.startsWith("blob:") && (!laeuft || laeuft.src !== u)) setTimeout(() => URL.revokeObjectURL(u), 60000); });
+    }
+  }
+  return videoBlobs.get(url);
+}
+function vorladen(it) {
+  if (!it) return;
+  if (it.art === "video") { videoHolen(it.url, it.dauer); return; }
+  if (vorgeladen.has(it.url)) return;
+  const i = new Image(); i.src = it.url; vorgeladen.set(it.url, i);
+  if (vorgeladen.size > 30) vorgeladen.delete(vorgeladen.keys().next().value);
+}
+// Spielleiter regelt die Helligkeit: bis das neu berechnete Bild kommt, zeigt ein Gamma-Filter die Wirkung live
+function gammaVorschau(g, id) {
+  if (!aktuell || aktuell.id !== id) return;
+  const img = document.querySelector(".ebene.sichtbar img.vorne");
+  if (!img) return;
+  const basis = aktuell.gamma || 1;
+  document.querySelectorAll("#gamma feFuncR, #gamma feFuncG, #gamma feFuncB").forEach((f) => f.setAttribute("exponent", String(basis / g)));
+  img.style.filter = Math.abs(g - basis) < 0.01 ? "" : "url(#gamma)";
+}
+
+function spulen(sek, id) {
+  if (!aktuell || aktuell.id !== id) return;
+  const v = document.querySelector(".ebene.sichtbar video");
+  if (!v) return;
+  v.currentTime = Math.max(0, Math.min((v.duration || 0) - 0.3, v.currentTime + sek));
+  hinweis(sek < 0 ? "⏪  " + -sek + " s" : "⏩  " + sek + " s");
+}
+let hinweisTimer = null;
+function hinweis(text) {
+  const h = $("hinweis"); h.textContent = text; h.classList.add("an");
+  clearTimeout(hinweisTimer); hinweisTimer = setTimeout(() => h.classList.remove("an"), 1300);
+}
+
+function ausblenden() {
+  document.querySelectorAll(".ebene").forEach((e) => {
+    e.classList.remove("sichtbar");
+    const v = e.querySelector("video"); if (v) v.pause();
+  });
+  $("karte").classList.remove("sichtbar");
+  $("datum").style.opacity = 0;
+  $("position").style.opacity = 0;
+  if (animation) { animation.cancel(); animation = null; }
+}
+
+function brennpunkt(it, W, H, bw, bh, fuellen) {
+  // Gesichter: Mittelpunkt der größten Gesichter, umgerechnet auf den Bildschirm
+  const c = fuellen ? Math.max(W / bw, H / bh) : Math.min(W / bw, H / bh);
+  const dw = bw * c, dh = bh * c, ox = (W - dw) / 2, oy = (H - dh) / 2;
+  let fx = 0.5, fy = 0.42, hatGesicht = false;
+  if (it.gesichter && it.gesichter.length) {
+    const g = [...it.gesichter].sort((a, b) => b[2] * b[3] - a[2] * a[3]).slice(0, 4);
+    const groesste = g[0][2] * g[0][3];
+    const wichtig = g.filter((x) => x[2] * x[3] > groesste * 0.35);
+    fx = wichtig.reduce((s, x) => s + x[0] + x[2] / 2, 0) / wichtig.length;
+    fy = wichtig.reduce((s, x) => s + x[1] + x[3] / 2, 0) / wichtig.length;
+    hatGesicht = true;
+  } else {
+    fx = 0.3 + Math.random() * 0.4; fy = 0.3 + Math.random() * 0.3;
+  }
+  return { x: (ox + fx * dw) / W * 100, y: (oy + fy * dh) / H * 100, hatGesicht };
+}
+
+function notizZeigen() {
+  const n = $("notiz"), it = z && z.modus === "show" ? z.item : null;
+  const text = it && it.notiz && z.notizen_zeigen !== false ? it.notiz : "";
+  if (text) n.textContent = t("allg.zitat", { text });
+  // nicht gleichzeitig mit der Zwischenkarte, die steht links unten groß im Bild
+  n.classList.toggle("an", !!text && !$("karte").classList.contains("sichtbar"));
+}
+
+function zeigen(it, position, rest) {
+  aktuell = { id: it.id, pos: position[0], drehung: it.drehung, gamma: it.gamma };
+  $("notiz").classList.remove("an");
+  const alt = $("e" + ebeneNr);
+  ebeneNr = 1 - ebeneNr;
+  const e = $("e" + ebeneNr);
+  e.innerHTML = '<div class="hinten"></div>';
+  e.querySelector(".hinten").style.backgroundImage = `url(${it.klein})`;
+  const dauer = Math.max(4, (rest || 8)) * 1000 + 1500;
+
+  const fertig = () => {
+    e.classList.add("sichtbar");
+    alt.classList.remove("sichtbar");
+    const av = alt.querySelector("video"); if (av) { av.pause(); setTimeout(() => av.remove(), 1500); }
+    $("datum").textContent = [itemDatum(it), it.quelle].filter(Boolean).join("  ·  "); $("datum").style.opacity = it.titel ? 0 : 1;
+    if (it.titel) karte(it); else $("karte").classList.remove("sichtbar");
+    notizZeigen();
+  };
+
+  if (it.art === "serie") {
+    if (animation) { animation.cancel(); animation = null; }
+    const n = it.mitglieder.length;
+    const g = document.createElement("div"); g.className = "serie";
+    const spalten = n === 4 ? 2 : Math.min(3, n), zeilen = Math.ceil(n / spalten);
+    g.style.gridTemplateColumns = `repeat(${spalten}, 1fr)`; g.style.gridTemplateRows = `repeat(${zeilen}, 1fr)`;
+    it.mitglieder.forEach((m, k) => {
+      const t = document.createElement("div"); t.className = "kachel"; t.dataset.sha = m.sha;
+      const r = document.createElement("div"); r.className = "rahmen"; t.appendChild(r);
+      const b = new Image(); b.src = m.url; r.appendChild(b);
+      const st = document.createElement("div"); st.className = "stand"; t.appendChild(st);
+      g.appendChild(t);
+    });
+    e.appendChild(g);
+    fertig();
+    serieStand(z.serie, it);
+    return;
+  }
+  if (it.art === "video") {
+    if (animation) { animation.cancel(); animation = null; }
+    const v = document.createElement("video");
+    v.className = "vorne"; v.playsInline = true; v.preload = "auto"; v.poster = it.klein;
+    v.onplaying = () => { senden({ typ: "video_start", id: it.id }); $("laedt").classList.remove("an"); };
+    $("laedt").classList.add("an");
+    v.muted = !tonErlaubt;
+    v.onended = () => senden({ typ: "video_ende", id: it.id });
+    v.onerror = () => senden({ typ: "video_ende", id: it.id });
+    e.appendChild(v);
+    videoHolen(it.url, it.dauer).then((quelle) => {
+      if (!aktuell || aktuell.id !== it.id) return;
+      v.src = quelle;
+      if (z && z.angehalten_von) return;
+      v.play().catch(() => { tonErlaubt = false; v.muted = true; $("ton").style.display = "block"; v.play().catch(() => {}); });
+    });
+    fertig();
+    return;
+  }
+  const img = new Image();
+  img.className = "vorne";
+  img.onload = () => {
+    if (!aktuell || aktuell.id !== it.id || aktuell.pos !== position[0]) return;   // inzwischen schon weiter: nicht in fremde Ebene
+    const W = innerWidth, H = innerHeight;
+    const seite = img.naturalWidth / img.naturalHeight;
+    const fuellen = seite >= 1.5 && seite <= 2.1;          // Breitbild füllt, 4:3 und Hochformat schweben vor Unschärfe
+    if (fuellen) img.classList.add("fuellen");
+    const p = brennpunkt(it, W, H, img.naturalWidth, img.naturalHeight, fuellen);
+    img.style.transformOrigin = `${p.x}% ${p.y}%`;
+    // Ken-Burns: kräftiger Zoom auf die Gesichter plus leichtes Wandern. Breitbilder starten nie unter 106 %,
+    // damit das Wandern keine Ränder zeigt.
+    const rein = p.hatGesicht || Math.random() < 0.6;
+    const k = z && typeof z.kenburns === "number" ? z.kenburns : 1;      // 0 aus, 0.5 sanft, 1 normal, 1.5 kräftig
+    const klein = fuellen ? 1 + 0.06 * Math.min(1, k) : 1.0, gross = 1 + (fuellen ? 0.28 : 0.2) * k;
+    const wx = (Math.random() < 0.5 ? -1 : 1) * (1.5 + Math.random() * 1.2) * Math.min(1, k);
+    const wy = (Math.random() < 0.5 ? -1 : 1) * (0.8 + Math.random() * 0.8) * Math.min(1, k);
+    const anfang = `translate(${rein ? wx : 0}%, ${rein ? wy : 0}%) scale(${rein ? klein : gross})`;
+    const ende = `translate(${rein ? 0 : wx}%, ${rein ? 0 : wy}%) scale(${rein ? gross : klein})`;
+    e.appendChild(img);
+    if (animation) animation.cancel();
+    animation = img.animate([{ transform: anfang }, { transform: ende }],
+      { duration: dauer, easing: "cubic-bezier(.35,0,.65,1)", fill: "forwards" });
+    if (z && z.angehalten_von) animation.pause();
+    fertig();
+  };
+  img.onerror = () => { if (!aktuell || aktuell.id !== it.id) return; e.appendChild(img); fertig(); };
+  img.src = it.url;
+}
+
+// ---------- Nicht anonym: Herzerl bzw. 😕 fliegen vom Namen hoch ----------
+// ---------- Serien-Duell: Stand unter jedem Bild, Ergebnis ----------
+function serieStand(sr, it) {
+  const kopf = $("serienkopf");
+  if (!sr || !it || it.art !== "serie") { kopf.classList.remove("an"); return; }
+  const g = document.querySelector(".ebene.sichtbar .serie") || document.querySelector(".ebene .serie");
+  kopf.classList.add("an");
+  const e = sr.ergebnis;
+  if (sr.phase === "wahl") kopf.textContent = t("serie.kopfWahl", { n: it.mitglieder.length });
+  else if (e.offen) kopf.textContent = t("serie.kopfOffen", { name: z.leiter || t("allg.spielleiter") });
+  else kopf.textContent = e.krone ? t("serie.gewinnt", { nr: it.mitglieder.findIndex((m) => m.sha === e.krone) + 1 }) : t("serie.keinFavorit");
+  if (!g) return;
+  [...g.children].forEach((kachel) => {
+    const sha = kachel.dataset.sha, c = sr.zaehlung ? sr.zaehlung[sha] : null;
+    const st = kachel.querySelector(".stand");
+    const nr = [...g.children].indexOf(kachel) + 1;
+    const quellen = new Set(it.mitglieder.map((x) => x.quelle || "")), q = it.mitglieder[nr - 1].quelle;
+    st.textContent = t("allg.bildNr", { nr }) + (quellen.size > 1 && q ? " · " + q : "") + (c ? (c.herzen ? "   ❤️ " + c.herzen : "") + (c.weg ? "   🗑 " + c.weg : "") : "");
+    kachel.classList.toggle("krone", !!(e && e.krone === sha));
+    kachel.classList.toggle("weg", !!(e && e.weg.includes(sha)));
+    const ohne = !!(e && e.ohne_herz.includes(sha));
+    kachel.classList.toggle("ohne", ohne && !(e.entscheidung === "behalten"));
+    let marke = kachel.querySelector(".marke");
+    const text = !e ? "" : e.weg.includes(sha) ? t("serie.markeWeg") : e.krone === sha ? "👑" :
+      ohne ? (e.entscheidung === "rest" ? t("serie.markeRest") : e.entscheidung === "papierkorb" ? t("serie.markeGeloescht") : e.entscheidung === "behalten" ? t("serie.markeBleibt") : "?") : "";
+    if (text && !marke) { marke = document.createElement("div"); marke.className = "marke"; kachel.querySelector(".rahmen").appendChild(marke); }
+    if (marke) { marke.textContent = text; marke.style.display = text ? "block" : "none"; }
+  });
+}
+
+let quizFuer = null, quizAufgedeckt = null, quizUhr = null, quizEnde = 0;
+function quizbox(q, id) {
+  const b = $("quizbox");
+  if (!q) { b.classList.remove("an"); clearInterval(quizUhr); quizUhr = null; quizFuer = null; return; }
+  b.classList.add("an");
+  quizEnde = performance.now() + q.rest * 1000;
+  b.innerHTML = "";
+  const el = (cls, text) => { const d = document.createElement("div"); d.className = cls; d.textContent = text; b.appendChild(d); return d; };
+  if (!q.aufgedeckt) {
+    el("frage", t("quiz.frage"));
+    const u = el("unter", "");
+    const uhr = () => { u.textContent = z.angehalten_von ? t("quiz.angehalten") : t("quiz.jahrEinstellen", { n: Math.max(0, Math.ceil((quizEnde - performance.now()) / 1000)) }); };
+    uhr(); clearInterval(quizUhr); quizUhr = setInterval(uhr, 500);
+    quizFuer = id;
+    return;
+  }
+  clearInterval(quizUhr); quizUhr = null;
+  el("loesung", datumText(q.aufnahme, q.datum) || q.loesung);
+  if (q.ordner) el("unter", ordnerTitel(q.ordner));
+  const tippsEl = el("tipps", "");
+  (q.ergebnis || []).forEach((e) => {
+    const s = document.createElement("span"); s.textContent = e.name + " " + e.tipp;
+    const p = document.createElement("b"); p.textContent = "+" + e.plus + (e.plus === 10 ? " 🎯" : ""); s.appendChild(p); tippsEl.appendChild(s);
+  });
+  if (!(q.ergebnis || []).length) el("unter", t("quiz.niemand"));
+  if (quizAufgedeckt !== id) {      // Punkte fliegen einmal über den Namen auf
+    quizAufgedeckt = id;
+    punkteFliegen((q.ergebnis || []).map((e) => ({ name: e.name, text: "+" + e.plus, wert: e.plus })));
+  }
+}
+
+function punkteFliegen(liste) {
+  liste.forEach((a, n) => {
+    if (!a.wert) return;
+    const chip = [...$("leiste").children].find((c) => c.dataset.name === a.name);
+    if (!chip) return;
+    const r = chip.getBoundingClientRect();
+    const d = document.createElement("div");
+    d.className = "plus"; d.textContent = a.text;
+    d.style.left = (r.left + r.width / 2) + "px"; d.style.top = (r.top - 20) + "px";
+    document.body.appendChild(d);
+    d.animate([
+      { transform: "translate(-50%, 0) scale(.5)", opacity: 0 },
+      { transform: "translate(-50%, -90px) scale(1.15)", opacity: 1, offset: 0.25 },
+      { transform: "translate(-50%, -150px) scale(1)", opacity: 1, offset: 0.75 },
+      { transform: "translate(-50%, -190px) scale(.9)", opacity: 0 },
+    ], { duration: 2600, delay: 300 + n * 120, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" }).onfinish = () => d.remove();
+  });
+}
+
+let aufgedecktFuer = null;
+function aufdecken(liste, schluessel) {
+  if (!liste) { $("aufgedeckt").classList.remove("an"); return; }
+  if (aufgedecktFuer === schluessel) return;
+  aufgedecktFuer = schluessel;
+  $("aufgedeckt").classList.add("an");
+  setTimeout(() => $("aufgedeckt").classList.remove("an"), 1600);
+  punkteFliegen(liste.map((a) => ({ name: a.name, wert: a.plus + a.schnell, text: "+" + (a.plus + a.schnell) + (a.schnell ? " ⚡" : "") })));
+}
+
+function fliegen(name, wert) {
+  if (!z || z.modus !== "show") return;
+  const chip = [...$("leiste").children].find((c) => c.dataset.name === name);
+  const r = chip ? chip.getBoundingClientRect() : { left: innerWidth / 2 - 20, width: 40, top: innerHeight - 70 };
+  const anzahl = wert === 2 ? 3 : 1;
+  const zeichen = wert === -1 ? "😕" : wert === -2 ? "🗑" : "❤️";
+  for (let n = 0; n < anzahl; n++) {
+    const d = document.createElement("div");
+    d.className = "flieger";
+    d.textContent = zeichen;
+    d.style.left = (r.left + r.width / 2) + "px";
+    d.style.top = (r.top - 10) + "px";
+    document.body.appendChild(d);
+    const seit = (n - (anzahl - 1) / 2) * 46 + (Math.random() - 0.5) * 20;
+    const hoch = innerHeight * (0.3 + Math.random() * 0.06);
+    d.animate([
+      { transform: "translate(-50%, 0) scale(.4)", opacity: 0 },
+      { transform: `translate(calc(-50% + ${seit * 0.3}px), ${-hoch * 0.25}px) scale(1.1)`, opacity: 1, offset: 0.18 },
+      { transform: `translate(calc(-50% + ${seit}px), ${-hoch * 0.8}px) scale(1)`, opacity: 0.9, offset: 0.7 },
+      { transform: `translate(calc(-50% + ${seit * 1.1}px), ${-hoch}px) scale(.85)`, opacity: 0 },
+    ], { duration: 2200 + n * 150, delay: n * 160, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" }).onfinish = () => d.remove();
+  }
+}
+
+function karte(it) {
+  const k = $("karte");
+  clearTimeout(kartenTimer);
+  const neuesJahr = it.jahr && it.jahr !== letzteJahr;
+  letzteJahr = it.jahr || letzteJahr;
+  k.querySelector(".jahr").textContent = neuesJahr ? it.jahr : "";
+  k.querySelector(".jahr").style.display = neuesJahr ? "block" : "none";
+  k.querySelector(".titel").textContent = ordnerTitel(it.titel);
+  k.querySelector(".datum").textContent = itemDatum(it);
+  k.classList.remove("sichtbar");
+  setTimeout(() => k.classList.add("sichtbar"), 700);
+  kartenTimer = setTimeout(() => { k.classList.remove("sichtbar"); $("datum").style.opacity = 1; notizZeigen(); }, 6500);
+}
+
+function pause(von) {
+  const p = $("pause");
+  p.classList.toggle("an", !!von);
+  p.textContent = von ? "⏸  " + von : "";
+  $("position").style.opacity = von ? 1 : 0;
+  const v = document.querySelector(".ebene.sichtbar video");
+  if (von) { if (animation) animation.pause(); if (v) v.pause(); }
+  else { if (animation && animation.playState === "paused") animation.play(); if (v && v.paused && !v.ended) v.play().catch(() => {}); }
+}
+
+$("ton").onclick = () => { tonErlaubt = true; $("ton").style.display = "none";
+  const v = document.querySelector(".ebene.sichtbar video"); if (v) { v.muted = false; v.play(); } };
+document.addEventListener("keydown", (e) => { if (e.key === "f") document.documentElement.requestFullscreen(); });
+texteAnwenden();
+verbinden();
+</script>
+</body>
+</html>
