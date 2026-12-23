@@ -13,3 +13,5 @@ BETRIEB-LOKAL.md
 # Cloudflare/wrangler: lokale Caches und Kontodaten
 feedback-dienst/.wrangler/
 node_modules/
+build/
+dist/

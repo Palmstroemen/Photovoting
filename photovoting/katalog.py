@@ -139,11 +139,14 @@ def _name_datum(name: str) -> str | None:
 
 
 class Katalog:
-    def __init__(self, daten: Path, quellen: Path, wurzeln: list[str], ffprobe: str = "ffprobe"):
+    def __init__(self, daten: Path, quellen: Path, wurzeln: list[str], ffprobe: str | None = None):
         self.db = daten / "photovoting.db"
         self.mini = daten / "cache" / "mini"
         self.mini.mkdir(parents=True, exist_ok=True)
-        self.quellen, self.wurzeln, self.ffprobe = quellen, wurzeln, ffprobe
+        from . import programme
+        self.quellen, self.wurzeln = quellen, wurzeln
+        self.ffprobe = ffprobe or programme.ffprobe()        # None: Videos über ffmpeg lesen (Laptop-Fassung)
+        self.ffmpeg = programme.ffmpeg()
         self._vorrang: list[str] = []
         self._wecker = threading.Event()
         self.stand = dict(phase="startet", gelistet=0, offen=0, gelesen=0, fehler=0, zuletzt=None)
@@ -331,7 +334,39 @@ class Katalog:
             except Exception:
                 pass
 
+    def _video_lesen_ffmpeg(self, voll: Path, w: dict):
+        """Ohne ffprobe: Angaben aus der Ausgabe von „ffmpeg -i“ lesen (Dauer, Größe, Drehung, Aufnahmezeit, Modell)."""
+        r = subprocess.run([self.ffmpeg, "-hide_banner", "-i", str(voll)], capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=120)
+        t = r.stderr
+        m = re.search(r"Duration: (\d+):(\d+):([\d.]+)", t)
+        if m:
+            w["dauer"] = int(m[1]) * 3600 + int(m[2]) * 60 + float(m[3])
+        elif "Invalid data" in t or "No such file" in t:
+            raise RuntimeError(t.strip().splitlines()[-1][:200] if t.strip() else "ffmpeg")
+        m = re.search(r"Stream #\S+.*?Video:.*?(\d{2,5})x(\d{2,5})", t)
+        if m:
+            br, ho = int(m[1]), int(m[2])
+            d = re.search(r"rotat(?:e\s*:\s*|ion of )(-?\d+)", t)
+            drehung = abs(int(d[1])) % 360 if d else 0
+            w["breite"], w["hoehe"] = (ho, br) if drehung in (90, 270) else (br, ho)
+        zeit = re.search(r"com\.apple\.quicktime\.creationdate\s*:\s*(\S+)", t) or re.search(r"creation_time\s*:\s*(\S+)", t)
+        if zeit:
+            try:
+                d = datetime.fromisoformat(zeit[1].replace("Z", "+00:00"))
+                if d.tzinfo:
+                    d = d.astimezone().replace(tzinfo=None)
+                if 1980 < d.year < 2100:
+                    w["aufnahme"], w["datum_quelle"] = d.isoformat(timespec="seconds"), "video"
+            except ValueError:
+                pass
+        modell = re.search(r"com\.apple\.quicktime\.model\s*:\s*(.+)", t) or re.search(r"\n\s*model\s*:\s*(.+)", t)
+        if modell:
+            w["kamera"] = modell[1].strip()
+
     def _video_lesen(self, voll: Path, w: dict):
+        if not self.ffprobe:
+            return self._video_lesen_ffmpeg(voll, w)
         r = subprocess.run([self.ffprobe, "-v", "error", "-print_format", "json", "-show_format", "-show_streams",
                             str(voll)], capture_output=True, text=True, timeout=120)
         if r.returncode != 0:

@@ -327,7 +327,8 @@ class Medien:
         self.quellen, self.bestand = quellen, bestand
         self.pool = ThreadPoolExecutor(3)
         self.laufend: dict[str, asyncio.Future] = {}
-        self.ffmpeg = "ffmpeg"
+        from . import programme
+        self.ffmpeg = programme.ffmpeg()
         self.drehung: dict[str, int] = {}      # sha -> Grad im Uhrzeigersinn (vom Spielleiter gedreht)
         self.gamma: dict[str, float] = {}      # sha -> Aufhellung (>1 heller, <1 dunkler), über die Gammakurve
 
@@ -1511,6 +1512,12 @@ def _adresse(port: int) -> str:
 
 def starten(daten: Path, quellen: Path, wurzeln: list[str]):
     port = int(os.environ.get("PV_PORT", 8080))
+    app, _ = bauen(daten, quellen, wurzeln, port)
+    web.run_app(app, port=port, print=None)
+
+
+def bauen(daten: Path, quellen: Path, wurzeln: list[str], port: int):
+    """Alles aufbauen und die Web-Anwendung zurückgeben (Docker: starten(); Laptop-Fassung: eigener Runner)."""
     katalog = Katalog(daten, quellen, wurzeln)
     katalog.starten()
     analyse = Analyse(Path(os.environ["PV_ANALYSE"]) if os.environ.get("PV_ANALYSE") else None)
@@ -1639,4 +1646,4 @@ def starten(daten: Path, quellen: Path, wurzeln: list[str]):
     app.router.add_get("/favicon.svg", favicon)
     app.router.add_get("/favicon.ico", favicon)
     app.on_startup.append(beim_start)
-    web.run_app(app, port=port, print=None)
+    return app, raum

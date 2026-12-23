@@ -6,7 +6,25 @@ Der Fernseher zeigt Fotos und Videos aus den Ordnern eures NAS, alle in der Rund
 Eigenständiges Projekt, getrennt von der Fotoanalyse. Ist die Fotoanalyse vorhanden, kann sie optional
 angebunden werden (Gesichter für Ken-Burns, Bildklassen, vorhandene Vorschauen).
 
-## Start
+## Laptop-Fassung (Windows, Mac, Linux – ohne Docker)
+
+Fertige Programmdateien hängen an jeder [Release](https://github.com/Palmstroemen/Photovoting/releases):
+`Photovoting-Windows.zip` (eine `Photovoting.exe`), `Photovoting-macOS.zip` (`Photovoting.app`, Apple-Chip),
+`Photovoting-Linux.tar.gz`. Herunterladen, entpacken, doppelklicken:
+
+1. Beim ersten Start den Fotoordner wählen – auf dem Rechner oder ein verbundenes NAS-Laufwerk.
+2. Das Fenster zeigt die Adresse für den Fernseher (z. B. `http://192.168.1.20:8080/tv`); die Handys scannen den QR-Code.
+3. Fenster offen lassen, solange ihr schaut; „Beenden“ stoppt alles.
+
+Hinweise: Die Programme sind (noch) nicht signiert. Windows zeigt „Der Computer wurde durch Windows geschützt“ →
+„Weitere Informationen“ → „Trotzdem ausführen“. macOS: beim ersten Mal Rechtsklick auf die App → „Öffnen“. Fragt die
+Firewall, „Private Netzwerke“ erlauben. Daten (Bewertungen, Zwischenspeicher) liegen im Benutzerordner:
+Windows `%APPDATA%\\Photovoting`, macOS `~/Library/Application Support/Photovoting`, Linux `~/.local/share/photovoting`.
+
+Aus dem Quellcode: `python -m photovoting laptop` (braucht `aiohttp pillow pillow-heif segno imageio-ffmpeg` und Tk).
+Gebaut wird mit PyInstaller (`paket/photovoting.spec`, Bauvorgang in `.github/workflows/`).
+
+## Start mit Docker (NAS, Linux-Server)
 
 ```bash
 cp .env.beispiel .env && chmod 600 .env   # NAS-Zugang und Ordner eintragen

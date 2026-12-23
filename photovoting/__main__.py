@@ -1,6 +1,7 @@
-"""Start: python -m photovoting [server | einlesen | umzug | rest | zurueckschreiben]
+"""Start: python -m photovoting [server | laptop | einlesen | umzug | rest | zurueckschreiben]
 
     server     Katalog im Hintergrund + Webserver (Standard)
+    laptop     Laptop-Fassung: Fenster mit Ordnerwahl, Server im Hintergrund (Standard der fertigen Programmdatei)
     einlesen   nur den Katalog einmal durchlaufen lassen (Test, Erstbefüllung)
     umzug      Bewertungen usw. aus einer alten diaschau.db (Fotoanalyse) auf die neue Kennung übernehmen
     rest       aussortierte Bilder nach „~ Rest“ verschieben (Plan; --ausfuehren, --rueckgaengig PROTOKOLL)
@@ -19,18 +20,26 @@ Einstellungen über Umgebungsvariablen (siehe .env.beispiel):
 """
 import argparse
 import os
+import sys
 import time
 from pathlib import Path
 
 
 def main():
+    if getattr(sys, "frozen", False) and len(sys.argv) == 1:   # fertige Programmdatei (Windows, Mac): Laptop-Fassung
+        from .laptop import main as laptop
+        return laptop()
     p = argparse.ArgumentParser(prog="photovoting")
-    p.add_argument("befehl", nargs="?", default="server", choices=["server", "einlesen", "umzug", "rest", "zurueckschreiben"])
+    p.add_argument("befehl", nargs="?", default="server",
+                   choices=["server", "laptop", "einlesen", "umzug", "rest", "zurueckschreiben"])
     p.add_argument("--alt", type=Path, help="umzug: alte diaschau.db")
     p.add_argument("--analyse", type=Path, help="umzug: Datenordner der Fotoanalyse (fotos.db)")
     p.add_argument("--ausfuehren", action="store_true")
     p.add_argument("--rueckgaengig", type=Path)
     a = p.parse_args()
+    if a.befehl == "laptop":
+        from .laptop import main as laptop
+        return laptop()
     daten = Path(os.environ.get("PV_DATEN", "/daten"))
     quellen = Path(os.environ.get("PV_QUELLEN", "/quellen"))
     wurzeln = [w.strip("/") for w in os.environ.get("PV_ORDNER", "").split("|") if w.strip()]
