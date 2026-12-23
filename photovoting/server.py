@@ -160,7 +160,10 @@ class Bestand:
                 if art == "video" and (dauer or 0) < VIDEO_MIN or self.analyse.weglassen(pfad):
                     continue
                 a_sha = self.analyse.info(pfad)[0]
-                vs = bool(mini) or (art == "bild" and self.analyse.vorschau(a_sha) is not None)
+                # Vorschau gibt es für jedes Foto: fehlt die eingebettete Miniatur, entsteht sie beim ersten Abruf
+                # aus dem Original (/vorschau). „schnell“ = schon vorhanden, für Mosaike bevorzugt.
+                schnell = bool(mini) or (art == "bild" and self.analyse.vorschau(a_sha) is not None)
+                vs = art == "bild" or schnell
                 eltern, name = pfad.rsplit("/", 1)
                 if name.startswith("."):
                     continue
@@ -169,7 +172,7 @@ class Bestand:
                     continue
                 kennung_id.setdefault(sha, id_)
                 dateien[id_] = dict(id=id_, pfad=pfad, sha=sha, art=art, aufnahme=aufnahme, dauer=dauer,
-                                    breite=br, hoehe=ho, vorschau=vs, ordner=eltern, quelle=_quelle(name, kamera),
+                                    breite=br, hoehe=ho, vorschau=vs, schnell=schnell, ordner=eltern, quelle=_quelle(name, kamera),
                                     a_sha=a_sha, schoen=self.analyse.schoen(pfad) if self.analyse.aktiv else True)
                 ordner.setdefault(eltern, []).append(id_)
         for ids in ordner.values():
@@ -183,6 +186,10 @@ class Bestand:
                        and dateien[i]["schoen"]]
             if len(schoene) >= 4 or len(schoene) > len(bilder) / 3:
                 bilder = schoene
+            vorhanden = [sha for sha in bilder if dateien[kennung_id.get(sha, -1)]["schnell"]] \
+                if all(sha in kennung_id for sha in bilder) else []
+            if len(vorhanden) >= min(4, len(bilder)):
+                bilder = vorhanden
             probe = [bilder[int((k + 0.5) * len(bilder) / 4)] for k in range(4)] if len(bilder) >= 4 else bilder
             teile = o.split("/")
             for k in range(1, len(teile) + 1):

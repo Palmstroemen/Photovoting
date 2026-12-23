@@ -25,7 +25,9 @@
   .serie { position: absolute; inset: 96px 40px 118px; display: grid; gap: 22px; }
   .serie .kachel { position: relative; display: flex; flex-direction: column; min-height: 0; transition: opacity .5s, filter .5s; }
   .serie .rahmen { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative; }
-  .serie .kachel img { max-width: 100%; max-height: 100%; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.55); }
+  /* absolut im Rahmen: so lösen auch ältere Safari-Versionen max-height in Prozent sauber auf (sonst verzerrt) */
+  .serie .kachel img { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: auto; height: auto;
+    max-width: 100%; max-height: 100%; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.55); }
   .serie .stand { height: 46px; display: flex; align-items: center; justify-content: center; gap: 18px; font-size: 30px;
     text-shadow: 0 2px 10px rgba(0,0,0,.8); }
   .serie .kachel.krone img { outline: 6px solid #ffd54a; outline-offset: 2px; }

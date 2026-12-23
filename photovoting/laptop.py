@@ -425,8 +425,10 @@ class Steuerung:
                 self.stand.set(self.t["bereit"].format(gesamt=gelistet))
             try:                                    # Häkchen, sobald Handy, Hauptbild und Spielleiter da sind
                 rollen = [x.get("rolle") for x in list(r.sockets.values())]
-                self.ok1.set(self.t["s1_ok"] if "handy" in rollen else "")
-                self._firewall_zeigen("handy" in rollen)
+                # einmal verbunden = das WLAN klappt; bleibt so, auch wenn das Handy später schlafen geht
+                self.handy_war_da = getattr(self, "handy_war_da", False) or "handy" in rollen
+                self.ok1.set(self.t["s1_ok"] if self.handy_war_da else "")
+                self._firewall_zeigen(self.handy_war_da)
                 self.ok2.set(self.t["s2_ok"] if "tv" in rollen else "")
                 leiter = r._name(r._leiter())
                 self.ok3.set(self.t["s3_ok"].format(name=leiter) if leiter else "")
@@ -437,7 +439,7 @@ class Steuerung:
     def _firewall_zeigen(self, handy_da: bool):
         """Alle paar Sekunden im Hintergrund nachsehen; die Warnung bleibt, bis die Freigabe da ist."""
         import time
-        if time.time() - self._fw_zeit > 4:
+        if not handy_da and time.time() - self._fw_zeit > 4:
             self._fw_zeit = time.time()
             threading.Thread(target=lambda: setattr(self, "fw_stand", self.firewall()), daemon=True).start()
         warnen = not handy_da and self.fw_stand in ("blockiert", "fehlt")
