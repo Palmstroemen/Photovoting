@@ -9,3 +9,7 @@ BETRIEB-LOKAL.md
 0_Admin/
 .seiton/
 .TagsHere.json
+
+# Cloudflare/wrangler: lokale Caches und Kontodaten
+feedback-dienst/.wrangler/
+node_modules/
