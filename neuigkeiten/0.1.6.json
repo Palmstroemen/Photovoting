@@ -1,0 +1,12 @@
+{
+  "datum": "2026-12-24",
+  "neu": {
+    "de": [
+      "Laptop-Fassung am Mac: Solange die Firewall Photovoting noch nicht durchlässt, zeigt das Fenster einen Hinweis mit Knopf zu den Firewall-Einstellungen – auch wenn die Passwort-Abfrage des Macs schon weggeklickt wurde."
+    ],
+    "en": [
+      "Laptop version on Mac: while the firewall still blocks Photovoting, the window shows a hint with a button to the firewall settings – even if the Mac's password prompt was dismissed."
+    ]
+  },
+  "tickets": {}
+}
