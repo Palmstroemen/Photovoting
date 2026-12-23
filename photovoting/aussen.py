@@ -25,7 +25,7 @@ import aiohttp
 from . import __version__
 
 UPDATE_URL = "https://palmstroemen.github.io/Photovoting/latest.json"
-FEEDBACK_URL = ""                 # wird gesetzt, sobald der Empfangsdienst läuft; bis dahin über PV_FEEDBACK_URL
+FEEDBACK_URL = "https://photovoting-feedback.photovoting.workers.dev/feedback"     # Empfangsdienst (feedback-dienst/), je Installation über PV_FEEDBACK_URL änderbar
 ARTEN = ("fehler", "wunsch", "lob")
 TEXT_MAX = 4000
 

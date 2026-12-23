@@ -8,7 +8,7 @@ Einrichten (einmalig):
 2. Fine-grained Token: nur dieses Repository, Recht „Issues: Read and write“.
 3. Kostenloses Cloudflare-Konto, dann in diesem Ordner:
    `npx wrangler deploy` und `npx wrangler secret put GITHUB_TOKEN`
-4. Die angezeigte Adresse plus `/feedback` als `FEEDBACK_URL` in `photovoting/aussen.py` eintragen
+4. Die angezeigte Adresse plus `/feedback` als `FEEDBACK_URL` in `photovoting/aussen.py` eintragen (derzeit `https://photovoting-feedback.photovoting.workers.dev/feedback`)
    (oder je Installation `PV_FEEDBACK_URL`).
 
 Schutz: nur Anfragen mit User-Agent `Photovoting/…`, höchstens 20 KB, je IP 5 Meldungen pro Minute.
