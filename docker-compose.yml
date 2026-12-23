@@ -12,6 +12,9 @@ x-basis: &basis
     # optional: Notizen in Synology Photos zurückschreiben (braucht dort die Rolle „Manager“)
     - PV_FOTOAPP=${PV_FOTOAPP:-}
     - PV_FOTOAPP_BEREICH=${PV_FOTOAPP_BEREICH:-photo/Archiv}
+    # optional: eigene Adressen für Update-Prüfung und Feedback-Empfang (sonst die des Projekts)
+    - PV_UPDATE_URL=${PV_UPDATE_URL:-}
+    - PV_FEEDBACK_URL=${PV_FEEDBACK_URL:-}
     - NAS_IP=${NAS_IP}
     - NAS_FREIGABE=${NAS_FREIGABE:-photo}
     - NAS_BENUTZER=${NAS_BENUTZER}
