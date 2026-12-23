@@ -61,6 +61,10 @@ def sprache() -> str:
             import ctypes
             import locale as _l
             name = _l.windows_locale.get(ctypes.windll.kernel32.GetUserDefaultUILanguage(), "")
+        elif sys.platform == "darwin":       # per Doppelklick gestartet: kein LANG, Sprache steht in den Mac-Einstellungen
+            r = subprocess.run(["defaults", "read", "-g", "AppleLanguages"], capture_output=True, text=True, timeout=5)
+            name = r.stdout.replace("(", "").replace('"', "").strip().split(",")[0].strip() or \
+                os.environ.get("LANG") or ""
         else:
             name = os.environ.get("LANG") or (locale.getlocale()[0] or "")
     except Exception:
