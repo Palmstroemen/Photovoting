@@ -36,6 +36,12 @@ TEXTE = {
         s1_linux="Für die Kommunikation mit den Handys braucht die App Zugriff aufs WLAN. Läuft eine Firewall, "
                  "muss Port {port} im Heimnetz offen sein.",
         s1_ok="✓ Ein Handy ist verbunden – das WLAN klappt.",
+        fw_blockiert="Die Mac-Firewall blockiert Photovoting noch – so finden die Handys den Mac nicht. "
+                     "Öffne die Firewall-Einstellungen, klicke auf „Firewall-Optionen“ und stelle bei Photovoting "
+                     "„Eingehende Verbindungen erlauben“ ein.",
+        fw_fehlt="Die Freigabe in der Mac-Firewall fehlt noch. Öffne die Firewall-Einstellungen → „Firewall-Optionen“ → „+“, "
+                 "wähle Photovoting und stelle „Eingehende Verbindungen erlauben“ ein.",
+        fw_knopf="Firewall-Einstellungen öffnen",
         s2_titel="Hauptbild wählen",
         s2_text="Nutze diesen Rechner als gemeinsames Hauptbild – zum Beispiel mit einem HDMI-Kabel an Fernseher oder Beamer:",
         hier="Hier am Bildschirm starten",
@@ -68,6 +74,12 @@ TEXTE = {
         s1_linux="To talk to the phones, the app needs access to your Wi-Fi. If a firewall is running, "
                  "port {port} must be open on your home network.",
         s1_ok="✓ A phone is connected – Wi-Fi works.",
+        fw_blockiert="The Mac firewall is still blocking Photovoting – the phones can't find this Mac. "
+                     "Open the firewall settings, click “Firewall Options” and set Photovoting to "
+                     "“Allow incoming connections”.",
+        fw_fehlt="Photovoting isn't allowed in the Mac firewall yet. Open the firewall settings → “Firewall Options” → “+”, "
+                 "choose Photovoting and set “Allow incoming connections”.",
+        fw_knopf="Open firewall settings",
         s2_titel="Choose the main screen",
         s2_text="Use this computer as the shared main screen – for example with an HDMI cable to a TV or projector:",
         hier="Start on this screen",
@@ -133,6 +145,41 @@ def quellen_und_wurzeln(ordner: Path) -> tuple[Path, list[str]]:
     if ordner.parent == ordner or not ordner.name:
         return ordner, sorted(e.name for e in ordner.iterdir() if e.is_dir() and not e.name.startswith((".", "$", "#", "@")))
     return ordner.parent, [ordner.name]
+
+
+def mac_firewall() -> str | None:
+    """Stand der macOS-Firewall für diese App, ohne Admin-Rechte: "aus", "erlaubt", "blockiert", "fehlt" oder None.
+    Die Systemabfrage kommt nur einmal; wird sie weggeklickt oder die App geschlossen, kommt sie nicht wieder –
+    dann muss man die Freigabe in den Einstellungen setzen."""
+    if sys.platform != "darwin":
+        return None
+    fw = "/usr/libexec/ApplicationFirewall/socketfilterfw"
+    def frag(*a):
+        return subprocess.run([fw, *a], capture_output=True, text=True, timeout=10).stdout.lower()
+    try:
+        if "disabled" in frag("--getglobalstate") or "state = 0" in frag("--getglobalstate"):
+            return "aus"
+        if "enabled" in frag("--getblockall") and "disabled" not in frag("--getblockall"):
+            return "blockiert"
+        exe = Path(sys.executable).resolve()
+        app = next((p for p in exe.parents if p.suffix == ".app"), exe)
+        antwort = frag("--getappblocked", str(app))
+        if "not part" in antwort or "not found" in antwort or "no such" in antwort or not antwort.strip():
+            return "fehlt"
+        if "permitted" in antwort or "allow" in antwort or "not blocked" in antwort:
+            return "erlaubt"
+        if "blocked" in antwort:
+            return "blockiert"
+    except Exception:
+        return None
+    return None
+
+
+def firewall_einstellungen_oeffnen():
+    for ziel in ("x-apple.systempreferences:com.apple.preference.security?Firewall",
+                 "x-apple.systempreferences:com.apple.Network-Settings.extension?Firewall"):
+        if subprocess.run(["open", ziel], capture_output=True).returncode == 0:
+            return
 
 
 # Hinweis: keine Emojis im Fenster – Tk unter Linux bleibt an Farb-Emoji-Schriften hängen.
@@ -322,6 +369,12 @@ class Steuerung:
         self._text(s1, text1.format(port=self.port), 12, LEISE, breite=560)
         self.ok1 = tk.StringVar()
         self._text(s1, var=self.ok1, groesse=12, farbe=OK, art=("bold",))
+        self.fw_rahmen = tk.Frame(s1, bg=FLAECHE)          # nur sichtbar, solange die Mac-Firewall nicht freigegeben ist
+        self.fw_text = tk.StringVar()
+        self._text(self.fw_rahmen, var=self.fw_text, groesse=12, farbe=AKZENT, breite=560, pady=(6, 8))
+        self._knopf(self.fw_rahmen, t["fw_knopf"], firewall_einstellungen_oeffnen, groesse=12, anchor="w")
+        self.fw_stand, self._fw_zeit = None, 0.0
+        self.firewall = mac_firewall
 
         s2 = self._schritt(r, 2, t["s2_titel"])
         self._text(s2, t["s2_text"], 12, LEISE, breite=560, pady=(0, 10))
@@ -373,12 +426,27 @@ class Steuerung:
             try:                                    # Häkchen, sobald Handy, Hauptbild und Spielleiter da sind
                 rollen = [x.get("rolle") for x in list(r.sockets.values())]
                 self.ok1.set(self.t["s1_ok"] if "handy" in rollen else "")
+                self._firewall_zeigen("handy" in rollen)
                 self.ok2.set(self.t["s2_ok"] if "tv" in rollen else "")
                 leiter = r._name(r._leiter())
                 self.ok3.set(self.t["s3_ok"].format(name=leiter) if leiter else "")
             except Exception:
                 pass
         self.fenster.after(1500, self._stand)
+
+    def _firewall_zeigen(self, handy_da: bool):
+        """Alle paar Sekunden im Hintergrund nachsehen; die Warnung bleibt, bis die Freigabe da ist."""
+        import time
+        if time.time() - self._fw_zeit > 4:
+            self._fw_zeit = time.time()
+            threading.Thread(target=lambda: setattr(self, "fw_stand", self.firewall()), daemon=True).start()
+        warnen = not handy_da and self.fw_stand in ("blockiert", "fehlt")
+        if warnen:
+            self.fw_text.set(self.t["fw_blockiert"] if self.fw_stand == "blockiert" else self.t["fw_fehlt"])
+            if not self.fw_rahmen.winfo_ismapped():
+                self.fw_rahmen.pack(anchor="w", fill="x")
+        elif self.fw_rahmen.winfo_ismapped():
+            self.fw_rahmen.pack_forget()
 
     def _hier_oeffnen(self):
         webbrowser.open(f"http://localhost:{self.port}/tv")
