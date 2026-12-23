@@ -58,7 +58,7 @@ jobs:
         include:
           - os: windows-latest
             datei: Photovoting-Windows.zip
-          - os: macos-latest
+          - os: macos-15-intel
             datei: Photovoting-macOS.zip
           - os: ubuntu-22.04
             datei: Photovoting-Linux.tar.gz

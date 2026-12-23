@@ -9,7 +9,7 @@ angebunden werden (Gesichter für Ken-Burns, Bildklassen, vorhandene Vorschauen)
 ## Laptop-Fassung (Windows, Mac, Linux – ohne Docker)
 
 Fertige Programmdateien hängen an jeder [Release](https://github.com/Palmstroemen/Photovoting/releases):
-`Photovoting-Windows.zip` (eine `Photovoting.exe`), `Photovoting-macOS.zip` (`Photovoting.app`, Apple-Chip),
+`Photovoting-Windows.zip` (eine `Photovoting.exe`), `Photovoting-macOS.zip` (`Photovoting.app`, Intel; läuft auf Apple-Chips über Rosetta),
 `Photovoting-Linux.tar.gz`. Herunterladen, entpacken, doppelklicken:
 
 1. Beim ersten Start den Fotoordner wählen – auf dem Rechner oder ein verbundenes NAS-Laufwerk.
