@@ -1,0 +1,14 @@
+{
+  "datum": "2026-12-23",
+  "neu": {
+    "de": [
+      "Laptop-Fassung: Beim ersten Start erscheint jetzt ein Willkommensfenster mit „Fotoordner wählen …“. Auf manchen Macs war der Ordnerdialog vorher abgeschnitten und ließ sich nicht bestätigen.",
+      "Den Ordner kann man auch als Pfad eintippen oder einfügen."
+    ],
+    "en": [
+      "Laptop version: the first start now shows a welcome window with “Choose photo folder …”. On some Macs the folder dialog used to be cut off and could not be confirmed.",
+      "You can also type or paste the folder's path."
+    ]
+  },
+  "tickets": {}
+}

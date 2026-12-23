@@ -32,7 +32,10 @@ TEXTE = {
         hinweis="Fenster offen lassen, solange ihr schaut. Fragt die Firewall beim ersten Start, "
                 "„Private Netzwerke“ erlauben – sonst finden die Handys den Rechner nicht.",
         fehlt="Der Ordner fehlt: {ordner}", neustart="Photovoting startet mit dem neuen Ordner neu …",
-        keinport="Kein freier Port zwischen 8080 und 8099 gefunden.", version="Version {v}"),
+        keinport="Kein freier Port zwischen 8080 und 8099 gefunden.", version="Version {v}",
+        oderpfad="Oder den Pfad des Ordners hier eintippen oder einfügen:", weiter="Weiter",
+        keinordner="Diesen Ordner gibt es nicht.",
+        machinweis="Tipp: Im Finder mit gedrückter Wahltaste (⌥) rechts auf den Ordner klicken → „… als Pfadname kopieren“."),
     "en": dict(
         titel="Photovoting", willkommen="Welcome to Photovoting!",
         erklaerung="Choose the folder with your photos – on this computer or a connected NAS drive. "
@@ -45,7 +48,10 @@ TEXTE = {
         hinweis="Keep this window open while you watch. If the firewall asks on first start, allow "
                 "“Private networks” – otherwise the phones can't find this computer.",
         fehlt="Folder missing: {ordner}", neustart="Photovoting restarts with the new folder …",
-        keinport="No free port between 8080 and 8099.", version="Version {v}"),
+        keinport="No free port between 8080 and 8099.", version="Version {v}",
+        oderpfad="Or type or paste the folder's path here:", weiter="Continue",
+        keinordner="This folder doesn't exist.",
+        machinweis="Tip: in Finder, right-click the folder while holding Option (⌥) → “Copy … as Pathname”."),
 }
 
 
@@ -119,33 +125,87 @@ class Steuerung:
 
     # ---------------------------------------------------------------- Ablauf
     def los(self):
+        self._nach_vorne()
         ordner = self.einst.get("ordner")
-        if not ordner or not Path(ordner).is_dir():
-            if not self._ordner_fragen(erstes_mal=True):
-                return
-            ordner = self.einst["ordner"]
+        if ordner and Path(ordner).is_dir():
+            self._starten(Path(ordner))
+        else:
+            self._willkommen()          # Ordnerwahl im sichtbaren Fenster (macOS: Dialog hängt am Fenster)
+        self.fenster.mainloop()
+
+    def _nach_vorne(self):
+        """Fenster sichtbar, in brauchbarer Größe und vorne – auf macOS sonst teils hinter anderen Fenstern."""
+        self.fenster.deiconify()
+        self.fenster.update_idletasks()
+        self.fenster.lift()
+        try:
+            self.fenster.attributes("-topmost", True)
+            self.fenster.after(400, lambda: self.fenster.attributes("-topmost", False))
+        except Exception:
+            pass
+        self.fenster.focus_force()
+
+    def _starten(self, ordner: Path):
         self.port = freier_port()
         if not self.port:
             self._meldung(self.t["keinport"])
             return
-        self._oberflaeche(Path(ordner))
-        threading.Thread(target=self._server, args=(Path(ordner),), daemon=True).start()
+        self._oberflaeche(ordner)
+        threading.Thread(target=self._server, args=(ordner,), daemon=True).start()
         self.fenster.after(1000, self._stand)
-        self.fenster.mainloop()
 
-    def _ordner_fragen(self, erstes_mal=False) -> bool:
-        from tkinter import filedialog, messagebox
-        if erstes_mal:
-            messagebox.showinfo(self.t["willkommen"], self.t["erklaerung"], parent=self.fenster)
+    def _willkommen(self):
+        tk, ttk, t = self.tk, self.ttk, self.t
+        self.fenster.minsize(int(520 * self.faktor), int(300 * self.faktor))
+        r = ttk.Frame(self.fenster, padding=22)
+        r.pack(fill="both", expand=True)
+        self._willkommen_rahmen = r
+        ttk.Label(r, text=t["willkommen"], font=("", 16, "bold")).pack(anchor="w")
+        ttk.Label(r, text=t["erklaerung"], wraplength=int(500 * self.faktor)).pack(anchor="w", pady=(10, 18))
+        ttk.Button(r, text=t["waehlen"] + " …", command=self._dialog).pack(anchor="w")
+        ttk.Label(r, text=t["oderpfad"], foreground="#666").pack(anchor="w", pady=(20, 4))
+        zeile = ttk.Frame(r)
+        zeile.pack(fill="x")
+        self.pfad = tk.StringVar()
+        feld = ttk.Entry(zeile, textvariable=self.pfad)
+        feld.pack(side="left", fill="x", expand=True)
+        feld.bind("<Return>", lambda e: self._pfad_uebernehmen())
+        ttk.Button(zeile, text=t["weiter"], command=self._pfad_uebernehmen).pack(side="left", padx=(8, 0))
+        if sys.platform == "darwin":
+            ttk.Label(r, text=t["machinweis"], foreground="#666", wraplength=int(500 * self.faktor)).pack(anchor="w", pady=(4, 0))
+        self.fehler = tk.StringVar()
+        ttk.Label(r, textvariable=self.fehler, foreground="#b00").pack(anchor="w", pady=(6, 0))
+        self._nach_vorne()
+
+    def _dialog(self):
+        from tkinter import filedialog
+        self._nach_vorne()
         start = self.einst.get("ordner") or str(Path.home() / "Pictures")
+        if not Path(start).is_dir():
+            start = str(Path.home())
         gewaehlt = filedialog.askdirectory(title=self.t["waehlen"], initialdir=start, mustexist=True, parent=self.fenster)
-        if not gewaehlt:
-            if erstes_mal:
-                self.fenster.destroy()
-            return False
-        self.einst["ordner"] = str(Path(gewaehlt))
+        if gewaehlt:
+            self._ordner_setzen(Path(gewaehlt))
+
+    def _pfad_uebernehmen(self):
+        text = self.pfad.get().strip().strip("'\"")      # aus dem Finder gezogene Pfade kommen teils in Anführungszeichen
+        p = Path(os.path.expanduser(text)) if text else None
+        if not p or not p.is_dir():
+            self.fehler.set(self.t["keinordner"])
+            return
+        self._ordner_setzen(p)
+
+    def _ordner_setzen(self, ordner: Path):
+        self.einst["ordner"] = str(ordner)
         self.einst_datei.write_text(json.dumps(self.einst, ensure_ascii=False, indent=1), encoding="utf-8")
-        return True
+        if getattr(self, "_willkommen_rahmen", None):
+            self._willkommen_rahmen.destroy()
+            self._willkommen_rahmen = None
+            self._starten(ordner)
+        else:                               # Ordner gewechselt, Server läuft schon: neu starten
+            self.stand.set(self.t["neustart"])
+            self.fenster.update()
+            neu_starten()
 
     def _server(self, ordner: Path):
         from aiohttp import web
@@ -212,10 +272,7 @@ class Steuerung:
         webbrowser.open(f"http://localhost:{self.port}/tv")
 
     def _ordner_aendern(self):
-        if self._ordner_fragen():
-            self.stand.set(self.t["neustart"])
-            self.fenster.update()
-            neu_starten()
+        self._dialog()
 
     def _meldung(self, text):
         from tkinter import messagebox
