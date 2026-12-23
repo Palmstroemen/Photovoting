@@ -18,6 +18,7 @@ jobs:
       - run: python -m pip install pyinstaller aiohttp pillow pillow-heif segno imageio-ffmpeg
       - run: pyinstaller --noconfirm --distpath dist --workpath build paket/photovoting.spec
       - name: Selbsttest der fertigen Programmdatei
+        timeout-minutes: 5
         shell: bash
         run: |
           case "$RUNNER_OS" in

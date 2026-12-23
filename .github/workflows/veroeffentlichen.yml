@@ -73,6 +73,7 @@ jobs:
       - name: Bauen
         run: pyinstaller --noconfirm --distpath dist --workpath build paket/photovoting.spec
       - name: Selbsttest der fertigen Programmdatei
+        timeout-minutes: 5
         shell: bash
         run: |
           case "$RUNNER_OS" in
