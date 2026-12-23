@@ -21,38 +21,74 @@ from . import __version__
 
 TEXTE = {
     "de": dict(
-        titel="Photovoting", willkommen="Willkommen bei Photovoting!",
-        erklaerung="Wähle den Ordner mit euren Fotos – auf diesem Rechner oder ein verbundenes NAS-Laufwerk. "
+        titel="Photovoting", unterzeile="Der Fotoabend für die ganze Familie",
+        willkommen="Willkommen!",
+        erklaerung="Wähle zuerst den Ordner mit euren Fotos – auf diesem Rechner oder ein verbundenes NAS-Laufwerk. "
                    "Unterordner (z. B. Jahre, Urlaube) werden zu Ordnern in der Diaschau.",
-        waehlen="Fotoordner wählen", fernseher="📺 Am Fernseher im Browser öffnen:", kopieren="Kopieren",
-        kopiert="Kopiert ✓", handys="📱 Handys: einfach den QR-Code am Fernseher scannen.",
-        ordner="Fotoordner:", aendern="Anderen Ordner …", hier="Fernseher-Ansicht hier öffnen", beenden="Beenden",
+        waehlen="Fotoordner wählen …", oderpfad="Oder den Pfad des Ordners hier eintippen oder einfügen:",
+        weiter="Weiter", keinordner="Diesen Ordner gibt es nicht.",
+        machinweis="Tipp: Im Finder mit gedrückter Wahltaste (⌥) rechts auf den Ordner klicken → „… als Pfadname kopieren“.",
+        s1_titel="WLAN-Zugriff erlauben",
+        s1_mac="Für die Kommunikation mit den Handys braucht die App Zugriff aufs WLAN. Fragt dein Mac nach dem "
+               "Admin-Passwort, gib es bitte ein – damit wird das eingerichtet.",
+        s1_win="Für die Kommunikation mit den Handys braucht die App Zugriff aufs WLAN. Fragt die Windows-Firewall, "
+               "bitte „Private Netzwerke“ erlauben.",
+        s1_linux="Für die Kommunikation mit den Handys braucht die App Zugriff aufs WLAN. Läuft eine Firewall, "
+                 "muss Port {port} im Heimnetz offen sein.",
+        s1_ok="✓ Ein Handy ist verbunden – das WLAN klappt.",
+        s2_titel="Hauptbild wählen",
+        s2_text="Nutze diesen Rechner als gemeinsames Hauptbild – zum Beispiel mit einem HDMI-Kabel an Fernseher oder Beamer:",
+        hier="Hier am Bildschirm starten",
+        s2_tv="Oder gib im Browser deines Smart-TV diese Adresse ein:",
+        s2_ok="✓ Das Hauptbild ist verbunden.",
+        kopieren="Kopieren", kopiert="Kopiert ✓",
+        s3_titel="Spielleiter werden",
+        s3_text="Scanne dann selbst als Erste(r) den QR-Code am Hauptbild. Damit wirst du Spielleiter und bekommst "
+                "Sonderfunktionen, die die anderen Mitspieler nicht haben. Danach scannen alle anderen.",
+        s3_ok="✓ Spielleiter: {name}",
+        ordner="Fotoordner: {ordner}", aendern="Anderer Ordner …", beenden="Beenden",
         einlesen="Fotos werden eingelesen: {fertig} von {gesamt} …", auflisten="Ordner werden durchsucht …",
         bereit="Bereit: {gesamt} Fotos und Videos.",
-        hinweis="Fenster offen lassen, solange ihr schaut. Fragt die Firewall beim ersten Start, "
-                "„Private Netzwerke“ erlauben – sonst finden die Handys den Rechner nicht.",
+        offen="Fenster offen lassen, solange ihr schaut.",
         fehlt="Der Ordner fehlt: {ordner}", neustart="Photovoting startet mit dem neuen Ordner neu …",
-        keinport="Kein freier Port zwischen 8080 und 8099 gefunden.", version="Version {v}",
-        oderpfad="Oder den Pfad des Ordners hier eintippen oder einfügen:", weiter="Weiter",
-        keinordner="Diesen Ordner gibt es nicht.",
-        machinweis="Tipp: Im Finder mit gedrückter Wahltaste (⌥) rechts auf den Ordner klicken → „… als Pfadname kopieren“."),
+        keinport="Kein freier Port zwischen 8080 und 8099 gefunden.", version="Version {v}"),
     "en": dict(
-        titel="Photovoting", willkommen="Welcome to Photovoting!",
-        erklaerung="Choose the folder with your photos – on this computer or a connected NAS drive. "
+        titel="Photovoting", unterzeile="Photo night for the whole family",
+        willkommen="Welcome!",
+        erklaerung="First choose the folder with your photos – on this computer or a connected NAS drive. "
                    "Subfolders (e.g. years, holidays) become folders in the slideshow.",
-        waehlen="Choose photo folder", fernseher="📺 Open in the TV's browser:", kopieren="Copy",
-        kopiert="Copied ✓", handys="📱 Phones: simply scan the QR code on the TV.",
-        ordner="Photo folder:", aendern="Other folder …", hier="Open TV view here", beenden="Quit",
+        waehlen="Choose photo folder …", oderpfad="Or type or paste the folder's path here:",
+        weiter="Continue", keinordner="This folder doesn't exist.",
+        machinweis="Tip: in Finder, right-click the folder while holding Option (⌥) → “Copy … as Pathname”.",
+        s1_titel="Allow Wi-Fi access",
+        s1_mac="To talk to the phones, the app needs access to your Wi-Fi. If your Mac asks for the admin "
+               "password, please enter it – that sets it up.",
+        s1_win="To talk to the phones, the app needs access to your Wi-Fi. If Windows Firewall asks, "
+               "please allow “Private networks”.",
+        s1_linux="To talk to the phones, the app needs access to your Wi-Fi. If a firewall is running, "
+                 "port {port} must be open on your home network.",
+        s1_ok="✓ A phone is connected – Wi-Fi works.",
+        s2_titel="Choose the main screen",
+        s2_text="Use this computer as the shared main screen – for example with an HDMI cable to a TV or projector:",
+        hier="Start on this screen",
+        s2_tv="Or enter this address in your smart TV's browser:",
+        s2_ok="✓ The main screen is connected.",
+        kopieren="Copy", kopiert="Copied ✓",
+        s3_titel="Become the game master",
+        s3_text="Then be the first to scan the QR code on the main screen. That makes you the game master, with "
+                "special controls the other players don't have. After that, everyone else scans.",
+        s3_ok="✓ Game master: {name}",
+        ordner="Photo folder: {ordner}", aendern="Other folder …", beenden="Quit",
         einlesen="Reading photos: {fertig} of {gesamt} …", auflisten="Searching folders …",
         bereit="Ready: {gesamt} photos and videos.",
-        hinweis="Keep this window open while you watch. If the firewall asks on first start, allow "
-                "“Private networks” – otherwise the phones can't find this computer.",
+        offen="Keep this window open while you watch.",
         fehlt="Folder missing: {ordner}", neustart="Photovoting restarts with the new folder …",
-        keinport="No free port between 8080 and 8099.", version="Version {v}",
-        oderpfad="Or type or paste the folder's path here:", weiter="Continue",
-        keinordner="This folder doesn't exist.",
-        machinweis="Tip: in Finder, right-click the folder while holding Option (⌥) → “Copy … as Pathname”."),
+        keinport="No free port between 8080 and 8099.", version="Version {v}"),
 }
+
+# Farben wie in der App
+GRUND, FLAECHE, LINIE, TINTE, LEISE, AKZENT, AKZENT_HELL, OK, FEHLER = (
+    "#111113", "#1e1e22", "#2c2c32", "#f4f1ea", "#a9a69f", "#e8b04a", "#f2c46a", "#3fae6a", "#e5486a")
 
 
 def sprache() -> str:
@@ -99,6 +135,7 @@ def quellen_und_wurzeln(ordner: Path) -> tuple[Path, list[str]]:
     return ordner.parent, [ordner.name]
 
 
+# Hinweis: keine Emojis im Fenster – Tk unter Linux bleibt an Farb-Emoji-Schriften hängen.
 class Steuerung:
     def __init__(self):
         import tkinter as tk
@@ -116,11 +153,12 @@ class Steuerung:
         self.port = None
         self.fenster = tk.Tk()
         self.fenster.title(self.t["titel"])
+        self.fenster.configure(bg=GRUND)
         try:                                    # Bildschirme mit hoher Auflösung: Umbruchbreiten mitskalieren
             self.faktor = max(1.0, float(self.fenster.tk.call("tk", "scaling")) / 1.3333)
         except Exception:
             self.faktor = 1.0
-        self.fenster.resizable(True, False)
+        self.fenster.resizable(True, True)
         try:
             self.fenster.iconphoto(True, tk.PhotoImage(file=str(Path(__file__).parent / "web" / "icon-64.png")))
         except Exception:
@@ -158,27 +196,75 @@ class Steuerung:
         threading.Thread(target=self._server, args=(ordner,), daemon=True).start()
         self.fenster.after(1000, self._stand)
 
+    # ---------------------------------------------------------------- Bausteine im App-Stil
+    def _schrift(self, groesse, *art):
+        return ("Helvetica", int(groesse), *art)
+
+    def _text(self, eltern, text="", groesse=12, farbe=TINTE, art=(), breite=None, var=None, bg=None, **pack):
+        lab = self.tk.Label(eltern, text=text, textvariable=var, fg=farbe, bg=bg or eltern["bg"],
+                            font=self._schrift(groesse, *art), justify="left", anchor="w",
+                            wraplength=int((breite or 0) * self.faktor))
+        lab.pack(anchor="w", **pack)
+        return lab
+
+    def _knopf(self, eltern, text, befehl, haupt=True, groesse=13, **pack):
+        """Knopf aus einem Label: tk.Button ignoriert auf dem Mac Hintergrundfarben."""
+        bg, hell, fg = (AKZENT, AKZENT_HELL, GRUND) if haupt else (LINIE, "#3a3a42", TINTE)
+        k = self.tk.Label(eltern, text=text, bg=bg, fg=fg, font=self._schrift(groesse, "bold"),
+                          padx=int(16 * self.faktor), pady=int(8 * self.faktor), cursor="hand2")
+        k.bind("<Button-1>", lambda e: befehl())
+        k.bind("<Enter>", lambda e: k.configure(bg=hell))
+        k.bind("<Leave>", lambda e: k.configure(bg=bg))
+        if pack:
+            k.pack(**pack)
+        return k
+
+    def _kopf(self, eltern):
+        kopf = self.tk.Frame(eltern, bg=GRUND)
+        kopf.pack(fill="x", pady=(0, 18))
+        try:
+            self._logo = self.tk.PhotoImage(file=str(Path(__file__).parent / "web" / "icon-128.png"))
+            self.tk.Label(kopf, image=self._logo, bg=GRUND).pack(side="left", padx=(0, 18))
+        except Exception:
+            pass
+        rechts = self.tk.Frame(kopf, bg=GRUND)
+        rechts.pack(side="left", fill="x", expand=True)
+        self._text(rechts, self.t["titel"], 30, TINTE, ("bold",))
+        self._text(rechts, self.t["unterzeile"], 14, AKZENT)
+
+    def _schritt(self, eltern, nummer, titel):
+        """Ein nummerierter Schritt; gibt den Inhaltsbereich zurück."""
+        zeile = self.tk.Frame(eltern, bg=FLAECHE, padx=int(16 * self.faktor), pady=int(14 * self.faktor))
+        zeile.pack(fill="x", pady=(0, 10))
+        self.tk.Label(zeile, text=str(nummer), bg=AKZENT, fg=GRUND, font=self._schrift(16, "bold"),
+                      width=2).pack(side="left", anchor="n", padx=(0, 14))
+        inhalt = self.tk.Frame(zeile, bg=FLAECHE)
+        inhalt.pack(side="left", fill="x", expand=True)
+        self._text(inhalt, titel, 15, TINTE, ("bold",), pady=(0, 4))
+        return inhalt
+
     def _willkommen(self):
-        tk, ttk, t = self.tk, self.ttk, self.t
-        self.fenster.minsize(int(520 * self.faktor), int(300 * self.faktor))
-        r = ttk.Frame(self.fenster, padding=22)
+        tk, t = self.tk, self.t
+        r = tk.Frame(self.fenster, bg=GRUND, padx=int(28 * self.faktor), pady=int(24 * self.faktor))
         r.pack(fill="both", expand=True)
         self._willkommen_rahmen = r
-        ttk.Label(r, text=t["willkommen"], font=("", 16, "bold")).pack(anchor="w")
-        ttk.Label(r, text=t["erklaerung"], wraplength=int(500 * self.faktor)).pack(anchor="w", pady=(10, 18))
-        ttk.Button(r, text=t["waehlen"] + " …", command=self._dialog).pack(anchor="w")
-        ttk.Label(r, text=t["oderpfad"], foreground="#666").pack(anchor="w", pady=(20, 4))
-        zeile = ttk.Frame(r)
+        self._kopf(r)
+        inhalt = self._schritt(r, "★", t["willkommen"])
+        self._text(inhalt, t["erklaerung"], 12, LEISE, breite=540, pady=(0, 14))
+        self._knopf(inhalt, t["waehlen"], self._dialog, anchor="w")
+        self._text(inhalt, t["oderpfad"], 11, LEISE, breite=540, pady=(18, 4))
+        zeile = tk.Frame(inhalt, bg=FLAECHE)
         zeile.pack(fill="x")
         self.pfad = tk.StringVar()
-        feld = ttk.Entry(zeile, textvariable=self.pfad)
-        feld.pack(side="left", fill="x", expand=True)
+        feld = tk.Entry(zeile, textvariable=self.pfad, bg=GRUND, fg=TINTE, insertbackground=TINTE, relief="flat",
+                        font=self._schrift(12), highlightthickness=1, highlightbackground=LINIE, highlightcolor=AKZENT)
+        feld.pack(side="left", fill="x", expand=True, ipady=int(5 * self.faktor))
         feld.bind("<Return>", lambda e: self._pfad_uebernehmen())
-        ttk.Button(zeile, text=t["weiter"], command=self._pfad_uebernehmen).pack(side="left", padx=(8, 0))
+        self._knopf(zeile, t["weiter"], self._pfad_uebernehmen, haupt=False, groesse=12, side="left", padx=(8, 0))
         if sys.platform == "darwin":
-            ttk.Label(r, text=t["machinweis"], foreground="#666", wraplength=int(500 * self.faktor)).pack(anchor="w", pady=(4, 0))
+            self._text(inhalt, t["machinweis"], 11, LEISE, breite=540, pady=(6, 0))
         self.fehler = tk.StringVar()
-        ttk.Label(r, textvariable=self.fehler, foreground="#b00").pack(anchor="w", pady=(6, 0))
+        self._text(inhalt, var=self.fehler, groesse=12, farbe=FEHLER, pady=(6, 0))
         self._nach_vorne()
 
     def _dialog(self):
@@ -226,31 +312,52 @@ class Steuerung:
 
     # ---------------------------------------------------------------- Fenster
     def _oberflaeche(self, ordner: Path):
-        tk, ttk, t = self.tk, self.ttk, self.t
-        rahmen = ttk.Frame(self.fenster, padding=18)
-        rahmen.pack(fill="both", expand=True)
-        ttk.Label(rahmen, text=t["fernseher"], font=("", 12, "bold")).pack(anchor="w")
-        zeile = ttk.Frame(rahmen)
-        zeile.pack(fill="x", pady=(6, 4))
+        tk, t = self.tk, self.t
+        r = tk.Frame(self.fenster, bg=GRUND, padx=int(28 * self.faktor), pady=int(24 * self.faktor))
+        r.pack(fill="both", expand=True)
+        self._kopf(r)
+
+        s1 = self._schritt(r, 1, t["s1_titel"])
+        text1 = t["s1_mac"] if sys.platform == "darwin" else t["s1_win"] if sys.platform == "win32" else t["s1_linux"]
+        self._text(s1, text1.format(port=self.port), 12, LEISE, breite=560)
+        self.ok1 = tk.StringVar()
+        self._text(s1, var=self.ok1, groesse=12, farbe=OK, art=("bold",))
+
+        s2 = self._schritt(r, 2, t["s2_titel"])
+        self._text(s2, t["s2_text"], 12, LEISE, breite=560, pady=(0, 10))
+        self._knopf(s2, t["hier"], self._hier_oeffnen, anchor="w")
+        self._text(s2, t["s2_tv"], 12, LEISE, breite=560, pady=(14, 6))
+        zeile = tk.Frame(s2, bg=FLAECHE)
+        zeile.pack(fill="x")
         self.adresse = tk.StringVar(value="…")
-        feld = ttk.Entry(zeile, textvariable=self.adresse, font=("", 14), width=30, state="readonly")
-        feld.pack(side="left", fill="x", expand=True)
-        self.kopier_knopf = ttk.Button(zeile, text=t["kopieren"], command=self._kopieren)
-        self.kopier_knopf.pack(side="left", padx=(8, 0))
-        ttk.Label(rahmen, text=t["handys"], wraplength=int(520 * self.faktor)).pack(anchor="w", pady=(2, 14))
-        ttk.Label(rahmen, text=t["ordner"], font=("", 11, "bold")).pack(anchor="w")
-        zeile2 = ttk.Frame(rahmen)
-        zeile2.pack(fill="x", pady=(4, 4))
-        ttk.Label(zeile2, text=str(ordner), wraplength=int(380 * self.faktor)).pack(side="left", fill="x", expand=True)
-        ttk.Button(zeile2, text=t["aendern"], command=self._ordner_aendern).pack(side="left", padx=(8, 0))
+        try:
+            from tkinter import font as tkfont
+            mono = tkfont.nametofont("TkFixedFont").actual()["family"]
+        except Exception:
+            mono = "Courier"
+        tk.Label(zeile, textvariable=self.adresse, bg=GRUND, fg=AKZENT, font=(mono, 17, "bold"),
+                 padx=int(12 * self.faktor), pady=int(6 * self.faktor), anchor="w").pack(side="left", fill="x", expand=True)
+        self.kopier_knopf = self._knopf(zeile, t["kopieren"], self._kopieren, haupt=False, groesse=12,
+                                        side="left", padx=(8, 0), fill="y")
+        self.ok2 = tk.StringVar()
+        self._text(s2, var=self.ok2, groesse=12, farbe=OK, art=("bold",), pady=(6, 0))
+
+        s3 = self._schritt(r, 3, t["s3_titel"])
+        self._text(s3, t["s3_text"], 12, LEISE, breite=560)
+        self.ok3 = tk.StringVar()
+        self._text(s3, var=self.ok3, groesse=12, farbe=OK, art=("bold",))
+
+        fuss = tk.Frame(r, bg=GRUND)
+        fuss.pack(fill="x", pady=(8, 0))
+        links = tk.Frame(fuss, bg=GRUND)
+        links.pack(side="left", fill="x", expand=True)
+        self._text(links, t["ordner"].format(ordner=ordner), 11, TINTE, breite=360)
         self.stand = tk.StringVar(value=t["auflisten"])
-        ttk.Label(rahmen, textvariable=self.stand, foreground="#666").pack(anchor="w", pady=(4, 12))
-        knoepfe = ttk.Frame(rahmen)
-        knoepfe.pack(fill="x")
-        ttk.Button(knoepfe, text=t["hier"], command=self._hier_oeffnen).pack(side="left")
-        ttk.Button(knoepfe, text=t["beenden"], command=self.beenden).pack(side="right")
-        ttk.Label(rahmen, text=t["hinweis"], wraplength=int(520 * self.faktor), foreground="#666").pack(anchor="w", pady=(16, 0))
-        ttk.Label(rahmen, text=t["version"].format(v=__version__), foreground="#999").pack(anchor="e", side="bottom")
+        self._text(links, var=self.stand, groesse=11, farbe=LEISE)
+        self._text(links, t["offen"] + "   " + t["version"].format(v=__version__), 10, "#6f6d68", pady=(4, 0))
+        self._knopf(fuss, t["beenden"], self.beenden, haupt=False, groesse=12, side="right", anchor="s")
+        self._knopf(fuss, t["aendern"], self._ordner_aendern, haupt=False, groesse=12, side="right", anchor="s", padx=(0, 8))
+        self._nach_vorne()
 
     def _stand(self):
         r = self.raum
@@ -264,6 +371,14 @@ class Steuerung:
                 self.stand.set(self.t["einlesen"].format(fertig=max(0, gelistet - offen), gesamt=gelistet))
             else:
                 self.stand.set(self.t["bereit"].format(gesamt=gelistet))
+            try:                                    # Häkchen, sobald Handy, Hauptbild und Spielleiter da sind
+                rollen = [x.get("rolle") for x in list(r.sockets.values())]
+                self.ok1.set(self.t["s1_ok"] if "handy" in rollen else "")
+                self.ok2.set(self.t["s2_ok"] if "tv" in rollen else "")
+                leiter = r._name(r._leiter())
+                self.ok3.set(self.t["s3_ok"].format(name=leiter) if leiter else "")
+            except Exception:
+                pass
         self.fenster.after(1500, self._stand)
 
     def _kopieren(self):
