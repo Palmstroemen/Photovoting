@@ -151,10 +151,10 @@
   </div>
   <h3>Für Laptop und PC – herunterladen und doppelklicken</h3>
   <div class="downloads">
-    <a class="download" href="https://github.com/Palmstroemen/Photovoting/releases/latest/download/Photovoting-Windows.zip"><span class="symbol">⊞</span><b>Windows</b><span>Windows 10 und 11<br>Photovoting.exe</span></a>
-    <a class="download" href="https://github.com/Palmstroemen/Photovoting/releases/latest/download/Photovoting-macOS.zip"><span class="symbol">🍎</span><b>Mac</b><span>macOS<br>Photovoting.app</span></a>
+    <a class="download" data-os="windows" href="https://github.com/Palmstroemen/Photovoting/releases/latest/download/Photovoting-Windows.zip"><span class="symbol">⊞</span><b>Windows</b><span>Windows 10 und 11<br>Photovoting.exe</span></a>
+    <a class="download" data-os="mac" href="https://github.com/Palmstroemen/Photovoting/releases/latest/download/Photovoting-macOS.zip"><span class="symbol">🍎</span><b>Mac</b><span>macOS<br>Photovoting.app</span></a>
     <div class="download-neben">
-      <a class="download zweit" href="https://github.com/Palmstroemen/Photovoting/releases/latest/download/Photovoting-Linux.tar.gz"><span class="symbol">🐧</span><b>Linux</b><span>64 Bit<br>eine Programmdatei</span></a>
+      <a class="download" data-os="linux" href="https://github.com/Palmstroemen/Photovoting/releases/latest/download/Photovoting-Linux.tar.gz"><span class="symbol">🐧</span><b>Linux</b><span>64 Bit<br>eine Programmdatei</span></a>
       <small><a href="#docker">oder mit Docker</a></small>
     </div>
   </div>
@@ -190,6 +190,13 @@ docker compose up -d</pre>
 
 <script>/* aufklappen, wenn über #docker angesprungen */
 function aufklappen() { const d = document.getElementById(location.hash.slice(1)); if (d && d.tagName === "DETAILS") d.open = true; }
-addEventListener("hashchange", aufklappen); aufklappen();</script>
+addEventListener("hashchange", aufklappen); aufklappen();
+/* erkanntes Betriebssystem hervorheben (Handys: keiner – dort braucht es keine App) */
+(function () {
+  const ua = navigator.userAgent, pf = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
+  const os = /Android|iPhone|iPad|iPod/i.test(ua) ? "" : /Win/i.test(pf + ua) ? "windows" : /Mac/i.test(pf + ua) ? "mac" : /Linux|X11/i.test(pf + ua) ? "linux" : "";
+  const k = os && document.querySelector('.download[data-os="' + os + '"]');
+  if (k) k.classList.add("erkannt");
+})();</script>
 </body>
 </html>
