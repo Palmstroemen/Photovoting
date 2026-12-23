@@ -17,7 +17,7 @@ Fertige Programmdateien hängen an jeder [Release](https://github.com/Palmstroem
 3. Fenster offen lassen, solange ihr schaut; „Beenden“ stoppt alles.
 
 Hinweise: Die Programme sind (noch) nicht signiert. Windows zeigt „Der Computer wurde durch Windows geschützt“ →
-„Weitere Informationen“ → „Trotzdem ausführen“. macOS: beim ersten Mal Rechtsklick auf die App → „Öffnen“. Fragt die
+„Weitere Informationen“ → „Trotzdem ausführen“. macOS: beim ersten Mal Ctrl-Klick (Rechtsklick) auf die App → „Öffnen“ (Doppelklick bietet nur „OK“); die Firewall fragt dort nach dem Admin-Passwort. Fragt die
 Firewall, „Private Netzwerke“ erlauben. Daten (Bewertungen, Zwischenspeicher) liegen im Benutzerordner:
 Windows `%APPDATA%\Photovoting`, macOS `~/Library/Application Support/Photovoting`, Linux `~/.local/share/photovoting`.
 
