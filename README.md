@@ -196,6 +196,40 @@ Das Konto `NAS_BENUTZER` braucht in DSM die App „Synology Photos“ und in Syn
 den gemeinsamen Bereich. Die Schnittstelle ist inoffiziell; ein anderer Baustein (z. B. Immich) lässt sich
 neben `SynologyPhotos` ergänzen. Ohne Baustein bleiben Notizen nur in Photovoting.
 
+## Neue Versionen
+
+Beim ersten Mal fragt das Spielleiter-Handy „Nach neuen Versionen suchen?“ (auch in den Einstellungen umschaltbar).
+Ist es an, holt der Server einmal am Tag `latest.json` von der Projektseite
+(`https://palmstroemen.github.io/Photovoting/latest.json`, ein reiner Abruf, es wird nichts über euch übertragen).
+Gibt es eine neuere Version, steht im Menü des Spielleiters „✨ Version X ist da“ mit „Was ist neu“, und in der Pause
+ein kurzer Hinweis. Aktualisieren:
+
+```bash
+docker compose pull && docker compose up -d
+```
+
+Bewertungen und Einstellungen liegen in `daten/` und bleiben erhalten.
+
+## Wunsch oder Fehler melden
+
+Im Menü jedes Handys: „💬 Wunsch oder Fehler melden“ (🐞 Fehler, 💡 Wunsch, ❤️ Lob), Mail für eine Antwort freiwillig.
+Bei Fehlern lassen sich technische Angaben anhängen (Version, System des Servers, Anzahl Fotos, Browser – nie Fotos,
+Namen oder Ordner); vor dem Senden steht da, was mitgeht. Die Meldung kommt zuerst in den Postausgang
+(Tabelle `feedback`) und geht dann an den Empfangsdienst (`feedback-dienst/`, ein Cloudflare Worker), der daraus
+ein Ticket in einem privaten Repository macht. Das Handy zeigt die Ticketnummer; ohne Internet wird später gesendet.
+Steht die Nummer in `tickets` einer installierten Version, zeigt das Handy „🎉 #42 in Version 0.2.0 dabei“.
+
+## Veröffentlichen (für Entwickler)
+
+1. Version in `photovoting/__init__.py` erhöhen und `neuigkeiten/X.Y.Z.json` anlegen (Datum, „Was ist neu“ de/en,
+   erledigte Tickets als `{"42": "X.Y.Z"}`).
+2. Versionsschild `vX.Y.Z` setzen und pushen. GitHub Actions (`.github/workflows/veroeffentlichen.yml`) baut das
+   Docker-Image für Intel/AMD und ARM nach `ghcr.io/palmstroemen/photovoting`, legt die Release an und stellt die
+   Projektseite mit `latest.json` auf GitHub Pages.
+
+Für Tests: `PV_UPDATE_URL` und `PV_FEEDBACK_URL` zeigen auf eigene Adressen
+(`werkzeuge/aussen_test.py`, `werkzeuge/feedback_attrappe.py`).
+
 ## Lizenz
 
 [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0). Wer Photovoting verändert weitergibt oder als

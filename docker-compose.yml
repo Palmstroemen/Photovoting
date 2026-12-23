@@ -2,7 +2,7 @@
 # Fernseher: http://<Rechner>:<PV_PORT>/tv   Handys: QR-Code am Fernseher
 x-basis: &basis
   build: .
-  image: photovoting:dev
+  image: ghcr.io/palmstroemen/photovoting:${PV_VERSION:-latest}
   user: "1000:1000"
   environment:
     - PV_ORDNER=${PV_ORDNER:-photo}

@@ -197,6 +197,27 @@
     border-radius: 14px; border: 1px solid #3a3a42; background: var(--flaeche); color: var(--tinte); resize: none; }
   #notiz small { color: var(--leise); line-height: 1.4; }
 
+  #feedback, #update { padding: 8px 20px 20px; gap: 14px; overflow-y: auto; }
+  #feedback h2, #update h2 { font-size: 26px; }
+  #f-text { width: 100%; min-height: 130px; font: inherit; font-size: 17px; line-height: 1.4; padding: 14px;
+    border-radius: 14px; border: 1px solid #3a3a42; background: var(--flaeche); color: var(--tinte); resize: none; }
+  #f-mail { width: 100%; font: inherit; font-size: 16px; padding: 12px 14px; border-radius: 12px;
+    border: 1px solid #3a3a42; background: var(--flaeche); color: var(--tinte); }
+  #feedback small, #update small { color: var(--leise); line-height: 1.4; }
+  #f-danke { color: var(--akzent); font-weight: 600; }
+  #f-danke:empty, #f-meldungen:empty { display: none; }
+  #f-meldungen { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+  #f-meldungen .m { background: var(--flaeche); border-radius: 10px; padding: 8px 10px; display: flex; gap: 8px; justify-content: space-between; }
+  #f-meldungen .m span:last-child { color: var(--leise); white-space: nowrap; }
+  #f-meldungen .m.fertig span:last-child { color: var(--akzent); }
+  #u-neu { margin: 0; padding-left: 20px; line-height: 1.5; }
+  #u-befehl { display: block; background: #111; border-radius: 8px; padding: 10px; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #u-seite { color: var(--akzent); text-align: center; }
+  #update-hinweis { display: none; text-align: center; font-size: 15px; color: var(--akzent); padding: 2px 10px; }
+  #update-frage { margin: 0 0 12px; }
+  #update-frage .reihe { display: flex; gap: 10px; }
+  #update-frage small { color: var(--leise); line-height: 1.4; }
+
   /* Ende */
   #ende { padding: 24px; gap: 16px; justify-content: center; text-align: center; }
   #ende h2 { font-size: 28px; }
@@ -231,6 +252,11 @@
 
   <section class="seite" id="auswahl">
     <div class="krone" data-i18n="auswahl.duWaehlst">👑 Du wählst den Ordner</div>
+    <div class="feld" id="update-frage" style="display:none">
+      <b data-i18n="update.frage">Nach neuen Versionen suchen?</b>
+      <small data-i18n="update.frageText">Photovoting fragt dann einmal am Tag auf GitHub nach, ob es eine neue Version gibt. Dabei wird nichts über euch übertragen. Ändern kannst du das jederzeit in den Einstellungen.</small>
+      <div class="reihe"><button class="gross" id="update-ja" data-i18n="update.ja">Ja</button><button class="gross zweit" id="update-nein" data-i18n="update.nein">Nein</button></div>
+    </div>
     <div class="kopf"><button id="hoch" aria-label="Zurück" data-i18n-aria-label="auswahl.zurueck">‹</button><h2 id="ordner-name"></h2></div>
     <button class="gross" id="abspielen"></button>
     <div id="liste"></div>
@@ -309,6 +335,7 @@
     </div>
     <div id="notiz-zeile"></div>
     <div id="vorschlag-zeile"></div>
+    <div id="update-hinweis"></div>
     <div class="pausen-knoepfe" id="pausen-knoepfe" style="display:none">
       <button class="gross zweit" id="notiz-knopf" data-i18n="show.notiz">✏️  Notiz</button>
       <button class="gross zweit" id="einst-knopf" data-i18n="allg.einstellungen">⚙  Einstellungen</button>
@@ -374,7 +401,43 @@
         <button data-wert="de" data-i18n="sprache.de">Deutsch</button><button data-wert="en" data-i18n="sprache.en">English</button>
       </div>
     </div>
+    <div class="feld">
+      <label class="schalter"><span><b data-i18n="einst.update">Nach neuen Versionen suchen</b></span><input type="checkbox" id="e-update"></label>
+      <small data-i18n="update.frageKurz">Einmal am Tag auf GitHub nachsehen. Es wird nichts über euch übertragen.</small>
+    </div>
     <button class="gross" id="e-zurueck" data-i18n="einst.zurueck">Zurück zur Show</button>
+  </section>
+
+  <section class="seite" id="feedback">
+    <h2 data-i18n="feedback.titel">💬 Wunsch oder Fehler</h2>
+    <div class="segment" id="f-art" style="grid-template-columns:repeat(3, 1fr)">
+      <button data-wert="fehler" data-i18n="feedback.fehler">🐞 Fehler</button><button data-wert="wunsch" data-i18n="feedback.wunsch">💡 Wunsch</button><button data-wert="lob" data-i18n="feedback.lob">❤️ Lob</button>
+    </div>
+    <textarea id="f-text" maxlength="4000" placeholder="Was ist passiert, was wünschst du dir?" data-i18n-placeholder="feedback.platzhalter"></textarea>
+    <input id="f-mail" type="email" autocomplete="email" placeholder="Mail für eine Antwort (freiwillig)" data-i18n-placeholder="feedback.mail">
+    <label class="schalter" id="f-technik-zeile"><span data-i18n="feedback.technik">Technische Angaben anhängen</span><input type="checkbox" id="f-technik" checked></label>
+    <small id="f-technik-text"></small>
+    <small data-i18n="feedback.wohin">Deine Meldung geht an die Entwickler von Photovoting und wird dort als Ticket gespeichert. Nicht öffentlich.</small>
+    <button class="gross" id="f-senden" data-i18n="feedback.senden">Senden</button>
+    <div id="f-danke"></div>
+    <div id="f-meldungen"></div>
+    <button class="gross zweit" id="f-zurueck" data-i18n="feedback.zurueck">Zurück</button>
+  </section>
+
+  <section class="seite" id="update">
+    <h2 id="u-titel"></h2>
+    <small id="u-datum"></small>
+    <ul id="u-neu"></ul>
+    <div class="feld">
+      <b data-i18n="update.wie">So aktualisierst du</b>
+      <small data-i18n="update.docker">Docker: am Server im Ordner von Photovoting ausführen</small>
+      <code id="u-befehl">docker compose pull &amp;&amp; docker compose up -d</code>
+      <button class="gross zweit" id="u-kopieren" data-i18n="update.kopieren">Befehl kopieren</button>
+      <small data-i18n="update.paket">NAS-Paket: im Paketzentrum auf „Aktualisieren“ tippen.</small>
+      <small data-i18n="update.sicher">Bewertungen und Einstellungen bleiben erhalten. Am besten nicht während einer Show.</small>
+    </div>
+    <a id="u-seite" target="_blank" rel="noopener" data-i18n="update.seite">Alle Details auf GitHub</a>
+    <button class="gross zweit" id="u-zurueck" data-i18n="feedback.zurueck">Zurück</button>
   </section>
 
   <section class="seite" id="ende">
@@ -391,6 +454,8 @@
   <button class="gross zweit" id="m-einst" data-i18n="allg.einstellungen">⚙  Einstellungen</button>
   <button class="gross zweit" id="m-ordner" data-i18n="allg.andererOrdner">Anderen Ordner wählen</button>
   </div>
+  <button class="gross" id="m-update" style="display:none"></button>
+  <button class="gross zweit" id="m-feedback" data-i18n="feedback.menue">💬 Wunsch oder Fehler melden</button>
   <button class="gross zweit" id="m-name" data-i18n="menue.name">Namen ändern</button>
   <div class="reihe" id="m-sprache"><button class="gross zweit" data-sprache="de" data-i18n="sprache.de">Deutsch</button><button class="gross zweit" data-sprache="en" data-i18n="sprache.en">English</button></div>
   <button class="gross" id="m-zu" data-i18n="menue.schliessen">Schließen</button>
@@ -464,10 +529,12 @@ function verbinden() {
   ws.onclose = () => { $("getrennt").style.display = "block"; setTimeout(verbinden, 1500); };
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
+    if (m.typ === "feedback_antwort") { feedbackAntwort(m.ok); return; }
     if (m.typ !== "zustand") return;
     if (version && m.version !== version) { location.reload(); return; }   // Server wurde aktualisiert
     version = m.version;
-    $("m-version").textContent = t("allg.version", { datum: new Date(+version * 1000).toLocaleString(zahlSprache()) });
+    programm = m.programm || "";
+    versionZeigen();
     anwenden(m);
   };
 }
@@ -495,6 +562,11 @@ function anwenden(neu) {
   const w = $("warnung");
   w.style.display = leiter && z.alte_fernseher ? "block" : "none";
   w.textContent = t("handy.alteFernseher", { n: z.alte_fernseher });
+  updateAnzeigen(leiter);
+  meldungenZeigen();
+  if (feedbackOffen) { seite("feedback"); return; }
+  if (updateOffen && leiter && z.ich.update) { seite("update"); return; }
+  updateOffen = false;
   if (einstOffen && leiter) { seite("einstellungen"); return; }
   einstOffen = false;
   if (notizFuer && leiter) { seite("notiz"); return; }
@@ -850,6 +922,90 @@ $("e-dauer").onchange = (e) => senden({ typ: "einstellungen", dauer: +e.target.v
 $("e-anonym").onchange = (e) => senden({ typ: "einstellungen", anonym: e.target.checked });
 $("e-weiter").onchange = (e) => senden({ typ: "einstellungen", weiterlaufen: e.target.checked });
 $("e-notizen").onchange = (e) => senden({ typ: "einstellungen", notizen_zeigen: e.target.checked });
+$("e-update").onchange = (e) => senden({ typ: "update_pruefen", an: e.target.checked });
+
+// ---------- Version, Update-Hinweis ----------
+let programm = "", updateOffen = false, feedbackOffen = false, feedbackArt = "wunsch";
+function versionZeigen() {
+  $("m-version").textContent = t("allg.version", { nummer: programm, datum: new Date(+version * 1000).toLocaleString(zahlSprache()) });
+}
+function updateAnzeigen(leiter) {
+  const u = leiter && z.ich ? z.ich.update : null;
+  $("update-frage").style.display = leiter && z.ich && z.ich.update_frage ? "flex" : "none";
+  $("e-update").checked = !!(z.ich && z.ich.update_pruefen);
+  const mu = $("m-update");
+  mu.style.display = u ? "block" : "none";
+  if (u) mu.textContent = t("update.da", { version: u.version });
+  const h = $("update-hinweis");
+  h.style.display = u && z.angehalten_von ? "block" : "none";
+  if (u) h.textContent = t("update.pause", { version: u.version });
+  if (!u) return;
+  $("u-titel").textContent = t("update.da", { version: u.version });
+  $("u-datum").textContent = u.datum ? datumText(u.datum, "") : "";
+  const liste = (u.neu && (u.neu[sprache] || u.neu.de || u.neu.en)) || [];
+  $("u-neu").innerHTML = "";
+  liste.forEach((x) => { const li = document.createElement("li"); li.textContent = x; $("u-neu").appendChild(li); });
+  $("u-seite").style.display = u.seite ? "block" : "none";
+  if (u.seite) $("u-seite").href = u.seite;
+}
+$("update-ja").onclick = () => senden({ typ: "update_pruefen", an: true });
+$("update-nein").onclick = () => senden({ typ: "update_pruefen", an: false });
+$("m-update").onclick = () => { menue(false); updateOffen = true; if (z) anwenden(z); };
+$("u-zurueck").onclick = () => { updateOffen = false; if (z) anwenden(z); };
+$("u-kopieren").onclick = async () => {
+  const text = $("u-befehl").textContent;
+  try { await navigator.clipboard.writeText(text); $("u-kopieren").textContent = t("update.kopiert"); }
+  catch (e) {                       // über http gibt es die Zwischenablage oft nicht: Text markieren
+    const r = document.createRange(); r.selectNodeContents($("u-befehl"));
+    const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+  }
+};
+
+// ---------- Feedback ----------
+function feedbackArtSetzen(art) {
+  feedbackArt = art;
+  [...$("f-art").children].forEach((b) => b.classList.toggle("an", b.dataset.wert === art));
+  $("f-technik-zeile").style.display = art === "fehler" ? "flex" : "none";
+  $("f-technik-text").style.display = art === "fehler" && $("f-technik").checked ? "block" : "none";
+  $("f-technik-text").textContent = t("feedback.technikText", { version: programm, browser: navigator.userAgent });
+}
+[...$("f-art").children].forEach((b) => b.onclick = () => feedbackArtSetzen(b.dataset.wert));
+$("f-technik").onchange = () => feedbackArtSetzen(feedbackArt);
+$("m-feedback").onclick = () => {
+  menue(false); feedbackOffen = true; $("f-danke").textContent = "";
+  try { $("f-mail").value = localStorage.getItem("mail") || ""; } catch (e) { /* kein Speicher */ }
+  feedbackArtSetzen(feedbackArt); if (z) anwenden(z);
+};
+$("f-zurueck").onclick = () => { feedbackOffen = false; if (z) anwenden(z); };
+$("f-senden").onclick = () => {
+  const text = $("f-text").value.trim(), mail = $("f-mail").value.trim();
+  if (text.length < 3) { $("f-text").focus(); return; }
+  if (mail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { $("f-mail").focus(); return; }
+  try { localStorage.setItem("mail", mail); } catch (e) { /* kein Speicher */ }
+  $("f-senden").disabled = true;
+  senden({ typ: "feedback", art: feedbackArt, text, mail,
+           technik: feedbackArt === "fehler" && $("f-technik").checked, browser: navigator.userAgent });
+};
+function feedbackAntwort(ok) {
+  $("f-senden").disabled = false;
+  if (ok) $("f-text").value = "";
+  $("f-danke").textContent = ok ? t("feedback.danke") : t("feedback.ungueltig");
+}
+const ART_SYMBOL = { fehler: "🐞", wunsch: "💡", lob: "❤️" };
+function meldungenZeigen() {
+  const box = $("f-meldungen"), liste = (z.ich && z.ich.meldungen) || [];
+  box.innerHTML = "";
+  if (!liste.length) return;
+  const kopf = document.createElement("b"); kopf.textContent = t("feedback.deine"); box.appendChild(kopf);
+  liste.forEach((m) => {
+    const r = document.createElement("div"); r.className = "m" + (m.erledigt && m.installiert ? " fertig" : "");
+    const a = document.createElement("span"); a.textContent = (ART_SYMBOL[m.art] || "") + " " + m.text;
+    const b = document.createElement("span");
+    b.textContent = m.erledigt && m.installiert ? t("feedback.erledigt", { nummer: m.ticket, version: m.erledigt })
+      : m.ticket ? "#" + m.ticket : t("feedback.wartet");
+    r.append(a, b); box.appendChild(r);
+  });
+}
 
 // Wischen und Halten
 (function gesten() {
@@ -1089,7 +1245,7 @@ function spracheMarkieren() {
   try { localStorage.setItem("sprache", sprache); } catch (e) { /* kein Speicher */ }
   texteAnwenden(); spracheMarkieren();
   delete $("liste").dataset.pfad;           // Ordnerliste neu beschriften (Wurzel hat pfad "")
-  if (version) $("m-version").textContent = t("allg.version", { datum: new Date(+version * 1000).toLocaleString(zahlSprache()) });
+  if (version) versionZeigen();
   if (z) anwenden(z);
 });
 texteAnwenden(); spracheMarkieren();

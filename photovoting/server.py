@@ -32,6 +32,7 @@ from pathlib import Path
 from aiohttp import WSMsgType, web
 from PIL import Image, ImageOps
 
+from . import __version__
 from .analyse import Analyse
 from .katalog import Katalog
 
@@ -574,7 +575,7 @@ class Raum:
     NUR_LEITER = {"ordner", "fokus", "waehlen", "start", "stopp", "weiter", "zurueck", "dauer", "auswahl",
                   "einstellungen", "aussortieren", "zuruecknehmen", "spulen", "drehen", "helligkeit",
                   "helligkeit_vorschau", "anfang", "notiz", "spielmodus", "quiz", "serie_entscheidung",
-                  "serie_einzeln"}
+                  "serie_einzeln", "update_pruefen"}
     KENBURNS = (0, 0.5, 1, 1.5)                 # aus, sanft, normal, kräftig
 
     def __init__(self, bestand: Bestand, medien: Medien, bewertungen: Bewertungen, adresse: str):
@@ -613,6 +614,8 @@ class Raum:
         self.serien_herzen: dict[str, int] = {}     # sha -> Herzen aus Serien-Duellen, für „Bester Fotograf“
         self.zoomer: dict[str, float] = {}          # kennung -> seit wann vergrößert (hält das Bild an)
         self.sprache_tv = e.get("sprache_tv") if e.get("sprache_tv") in SPRACHEN else "de"   # Sprache am Fernseher
+        self.update_pruefen = e.get("update_pruefen")   # None = noch nicht gefragt
+        self.aussen = None                              # Update-Hinweis und Feedback (aussen.py), beim Start gesetzt
         self.notizen: dict[str, str] = bewertungen.notizen()      # sha -> Notiz, eine je Bild
         self.rueckschreiber = None                                  # optional: Notizen in die Foto-App übertragen
         self.frist = 0.0
@@ -679,7 +682,7 @@ class Raum:
 
     def zustand(self, fuer: dict) -> dict:
         anwesend, leiter = self._anwesend(), self._leiter()
-        z = dict(typ="zustand", version=VERSION, modus=self.modus, dauer=self.dauer, adresse=self.adresse,
+        z = dict(typ="zustand", version=VERSION, programm=__version__, modus=self.modus, dauer=self.dauer, adresse=self.adresse,
                  kenburns=self.kenburns, anonym=self.anonym, weiterlaufen=self.weiterlaufen,
                  notizen_zeigen=self.notizen_zeigen,
                  katalog=dict(phase=self.bestand.katalog.stand["phase"], gelistet=self.bestand.katalog.stand["gelistet"],
@@ -728,6 +731,12 @@ class Raum:
                             quiz_tipp=self.quiz["antworten"].get(fuer["kennung"]) if self.quiz else None,
                             serie=self.serie["stimmen"].get(fuer["kennung"], {}) if self.serie else None,
                             serie_fertig=fuer["kennung"] in self.serie["fertig"] if self.serie else None)
+            if self.aussen and z["ich"]["name"]:
+                z["ich"]["meldungen"] = self.aussen.meldungen(z["ich"]["name"])
+            if self.aussen and z["ich"]["leiter"]:
+                z["ich"]["update"] = self.aussen.update_zustand()
+                z["ich"]["update_frage"] = self.update_pruefen is None
+                z["ich"]["update_pruefen"] = bool(self.update_pruefen)
             if z["ich"]["leiter"] and self.modus == "show" and not self.quiz and not self.serie and \
                     (self.spielmodus != "geschmack" or self.i in self.wertung):
                 z["ich"]["loeschvorschlaege"] = [self._name(c) for c, w in self.stimmen.items() if w == -2]
@@ -1191,6 +1200,24 @@ class Raum:
             if self._quiz_starten(danach=self.i + 1 if self.i in self.wertung else self.i):
                 await self.senden()
             return
+        if typ == "update_pruefen":
+            self.update_pruefen = bool(m.get("an"))
+            self.bewertungen.einstellen(dict(update_pruefen=self.update_pruefen))
+            if self.aussen:
+                self.aussen.pruefen = self.update_pruefen
+                if self.update_pruefen:
+                    self.aussen.update_zeit = 0      # gleich einmal nachsehen
+                    self.aussen.geaendert.set()
+            await self.senden()
+            return
+        if typ == "feedback" and self.aussen and self._name(info.get("kennung")):
+            from .aussen import technik
+            t = technik(len(self.bestand.dateien), str(m.get("browser", ""))) if m.get("technik") else None
+            ok = self.aussen.melden(self._name(info["kennung"]), str(m.get("art", "")), str(m.get("text", "")),
+                                    str(m.get("mail", "")), t)
+            await ws.send_str(json.dumps(dict(typ="feedback_antwort", ok=bool(ok))))
+            await self.senden()
+            return
         if typ == "antwort" and self.quiz and not self.quiz["aufgedeckt"] and self._name(info.get("kennung")):
             try:
                 jahr = int(m.get("jahr"))
@@ -1462,6 +1489,15 @@ def starten(daten: Path, quellen: Path, wurzeln: list[str]):
         raum.rueckschreiber = Rueckschreiber(daten, app)
         raum.rueckschreiber.starten()
     print("Notizen zurückschreiben:", app.name if app else "aus", flush=True)
+    from .aussen import Aussen, UPDATE_URL, FEEDBACK_URL
+    aussen = Aussen(daten, os.environ.get("PV_UPDATE_URL") or UPDATE_URL,
+                    os.environ.get("PV_FEEDBACK_URL") or FEEDBACK_URL)
+    aussen.pruefen = raum.update_pruefen
+    aussen.bei_aenderung = raum.senden
+    raum.aussen = aussen
+    print(f"Photovoting {__version__}; Update-Prüfung:",
+          {None: "noch nicht gefragt", True: "an", False: "aus"}[raum.update_pruefen],
+          "| Feedback an:", aussen.feedback_url or "(kein Empfangsdienst, Meldungen bleiben im Postausgang)", flush=True)
     print(f"Diaschau: {len(bestand.dateien)} Dateien in {len(bestand.ordner)} Ordnern, "
           f"Fernseher: {raum.adresse}tv, Handys: {raum.adresse}", flush=True)
 
@@ -1533,6 +1569,7 @@ def starten(daten: Path, quellen: Path, wurzeln: list[str]):
 
     async def beim_start(app):
         app["takt"] = asyncio.ensure_future(raum.takt())
+        app["aussen"] = asyncio.ensure_future(aussen.laufen())
 
     app = web.Application()
     app.router.add_get("/", seite("handy.html"))

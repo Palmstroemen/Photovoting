@@ -310,7 +310,7 @@
 
 <script>
 "use strict";
-let version = null;
+let version = null, programm = "";
 const $ = (id) => document.getElementById(id);
 
 // ---------- Sprache: Texte aus web/i18n/<sprache>.json (setzt der Server hier ein) ----------
@@ -375,8 +375,8 @@ function verbinden() {
     if (m.typ === "aussortiert") { hinweis(t("show.aussortiertHinweis")); return; }
     if (m.typ !== "zustand") return;
     if (version && m.version !== version) { location.reload(); return; }   // Server wurde aktualisiert
-    version = m.version;
-    $("version").textContent = t("allg.version", { datum: new Date(+version * 1000).toLocaleString(zahlSprache()) });
+    version = m.version; programm = m.programm || "";
+    $("version").textContent = t("allg.version", { nummer: programm, datum: new Date(+version * 1000).toLocaleString(zahlSprache()) });
     anwenden(m);
   };
 }
@@ -421,7 +421,7 @@ function spracheWechseln(neu) {
   sprache = neu;
   texteAnwenden();
   bandPfad = null;                                   // Karussell neu beschriften
-  if (version) $("version").textContent = t("allg.version", { datum: new Date(+version * 1000).toLocaleString(zahlSprache()) });
+  if (version) $("version").textContent = t("allg.version", { nummer: programm, datum: new Date(+version * 1000).toLocaleString(zahlSprache()) });
   if (z && z.modus === "show" && z.item && aktuell) {   // laufendes Bild nicht neu starten, nur Texte tauschen
     $("datum").textContent = [itemDatum(z.item), z.item.quelle].filter(Boolean).join("  ·  ");
     if (z.item.titel) {
