@@ -241,5 +241,11 @@
   "update.kopiert": "Copied ✓",
   "update.paket": "NAS package: tap “Update” in the Package Center.",
   "update.sicher": "Ratings and settings are kept. Best not during a show.",
-  "update.seite": "All details on GitHub"
+  "update.seite": "All details on GitHub",
+  "show.markiert": "to edit",
+  "ende.markiertTitel": "🔧 Still to edit ({n})",
+  "ende.markiertOhneNotiz": "no note",
+  "ende.markiertAus": "no longer marked",
+  "ende.markiertAufheben": "Unmark",
+  "ende.markiertWieder": "Mark again"
 }

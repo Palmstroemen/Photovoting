@@ -485,6 +485,8 @@ class Bewertungen:
             if "ziel" not in spalten:     # rest = nach „~ Rest“ verschieben, papierkorb = in den Papierkorb des NAS
                 con.execute("ALTER TABLE aussortiert ADD COLUMN ziel TEXT DEFAULT 'rest'")
             con.execute("CREATE TABLE IF NOT EXISTS notizen (sha TEXT PRIMARY KEY, text TEXT, person TEXT, zeit TEXT, pfad TEXT)")
+            # „noch zu bearbeiten“: vom Spielleiter markiert, um es später am Rechner nachzuarbeiten
+            con.execute("CREATE TABLE IF NOT EXISTS markiert (sha TEXT PRIMARY KEY, person TEXT, zeit TEXT, pfad TEXT)")
             con.execute("""CREATE TABLE IF NOT EXISTS fortsetzen (
                 ordner TEXT PRIMARY KEY, sha TEXT, position INTEGER, anzahl INTEGER, zeit TEXT)""")
 
@@ -508,6 +510,18 @@ class Bewertungen:
         with self._con() as con:
             con.execute("INSERT OR REPLACE INTO helligkeit VALUES (?,?,?,?,?)",
                         (sha, gamma, person, datetime.now().isoformat(timespec="seconds"), pfad))
+
+    def markierte(self) -> set[str]:
+        with self._con() as con:
+            return {sha for (sha,) in con.execute("SELECT sha FROM markiert")}
+
+    def markieren(self, sha: str, an: bool, person: str, pfad: str):
+        with self._con() as con:
+            if an:
+                con.execute("INSERT OR REPLACE INTO markiert VALUES (?,?,?,?)",
+                            (sha, person, datetime.now().isoformat(timespec="seconds"), pfad))
+            else:
+                con.execute("DELETE FROM markiert WHERE sha=?", (sha,))
 
     def notizen(self) -> dict[str, str]:
         with self._con() as con:
@@ -575,7 +589,7 @@ class Raum:
     NUR_LEITER = {"ordner", "fokus", "waehlen", "start", "stopp", "weiter", "zurueck", "dauer", "auswahl",
                   "einstellungen", "aussortieren", "zuruecknehmen", "spulen", "drehen", "helligkeit",
                   "helligkeit_vorschau", "anfang", "notiz", "spielmodus", "quiz", "serie_entscheidung",
-                  "serie_einzeln", "update_pruefen"}
+                  "serie_einzeln", "update_pruefen", "markieren"}
     KENBURNS = (0, 0.5, 1, 1.5)                 # aus, sanft, normal, kräftig
 
     def __init__(self, bestand: Bestand, medien: Medien, bewertungen: Bewertungen, adresse: str):
@@ -617,6 +631,8 @@ class Raum:
         self.update_pruefen = e.get("update_pruefen")   # None = noch nicht gefragt
         self.aussen = None                              # Update-Hinweis und Feedback (aussen.py), beim Start gesetzt
         self.notizen: dict[str, str] = bewertungen.notizen()      # sha -> Notiz, eine je Bild
+        self.markiert: set[str] = bewertungen.markierte()         # „noch zu bearbeiten“
+        self.markiert_abend: dict[str, dict] = {}                  # sha -> Item, heute markiert (Liste am Ende)
         self.rueckschreiber = None                                  # optional: Notizen in die Foto-App übertragen
         self.frist = 0.0
         self.countdown_bis = 0.0
@@ -655,6 +671,7 @@ class Raum:
         d["drehung"] = grad
         d["gamma"] = round(self.medien.gamma.get(d["sha"], 1.0), 2) if d["art"] == "bild" else 1.0
         d["notiz"] = self.notizen.get(d["sha"], "")
+        d["markiert"] = d["sha"] in self.markiert
         stand = f"d={grad}&g={d['gamma']}"
         d["url"] = f"/video/{d['id']}.mp4" if d["art"] == "video" else f"/bild/{d['id']}.jpg?{stand}"
         if grad and d.get("gesichter"):
@@ -1066,6 +1083,9 @@ class Raum:
                          wellenlaenge=self._wellenlaenge(namen),
                          fotograf=self._fotograf(eintraege),
                          vorschlaege=self._vorschlaege(eintraege, namen),
+                         markiert=[dict(sha=sha, id=it["id"], klein=it["klein"], art=it["art"],
+                                        notiz=self.notizen.get(sha, ""))
+                                   for sha, it in self.markiert_abend.items() if sha in self.markiert],
                          zeitreisender=(lambda b: dict(name=namen.get(b[0], "?"), punkte=b[1]) if b and b[1] else None)(
                              max(self.quizpunkte.items(), key=lambda x: x[1], default=None)))
         self.modus = "ende"
@@ -1129,6 +1149,7 @@ class Raum:
                     self.quiz, self.quizpunkte, self.seit_quiz = None, {}, 0
                     self.gezeigt_quelle, self.serien_herzen = {}, {}
                     self.abend_alt, self.gezeigt_vorher = [], 0
+                    self.markiert_abend = {}
                     k = self.start_bei
                     if k:   # beim Fortsetzen den Ordnertitel noch einmal einblenden
                         self.show[k] = dict(self.show[k], titel=self.bestand._titel(self.show[k]["ordner"]))
@@ -1380,6 +1401,23 @@ class Raum:
             self.bewertungen.notieren(sha, text, self._name(info["kennung"]), self.bestand.dateien[i]["pfad"])
             if self.rueckschreiber:
                 self.rueckschreiber.anstossen()
+        elif typ == "markieren" and self.modus == "show" and not self.quiz and not self.serie \
+                and self.show[self.i]["art"] in ("bild", "video"):
+            d = self.show[self.i]
+            an = d["sha"] not in self.markiert
+            (self.markiert.add if an else self.markiert.discard)(d["sha"])
+            self.bewertungen.markieren(d["sha"], an, self._name(info["kennung"]), self.bestand.dateien[d["id"]]["pfad"])
+            if an:
+                self.markiert_abend[d["sha"]] = self._item(self.i)
+                if not self.angehalten_von:   # kurz stehen lassen, damit man das Abzeichen sieht
+                    self.frist = max(self.frist, time.monotonic() + 3)
+        elif typ == "markieren" and self.modus == "ende" and self.ende:
+            v = next((v for v in self.ende.get("markiert", []) if v["sha"] == m.get("sha")), None)
+            if v:   # in der Liste am Ende: Markierung aufheben bzw. wieder setzen
+                an = not v.get("an", True) if "an" not in m else bool(m["an"])
+                v["an"] = an
+                (self.markiert.add if an else self.markiert.discard)(v["sha"])
+                self.bewertungen.markieren(v["sha"], an, self._name(info["kennung"]), self.bestand.dateien[v["id"]]["pfad"])
         elif self.modus == "ende" and typ == "aussortieren" and self.ende:
             v = next((v for v in self.ende.get("vorschlaege", []) if v["sha"] == m.get("sha")), None)
             if v:

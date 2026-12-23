@@ -241,5 +241,11 @@
   "update.kopiert": "Kopiert ✓",
   "update.paket": "NAS-Paket: im Paketzentrum auf „Aktualisieren“ tippen.",
   "update.sicher": "Bewertungen und Einstellungen bleiben erhalten. Am besten nicht während einer Show.",
-  "update.seite": "Alle Details auf GitHub"
+  "update.seite": "Alle Details auf GitHub",
+  "show.markiert": "zu bearbeiten",
+  "ende.markiertTitel": "🔧 Noch zu bearbeiten ({n})",
+  "ende.markiertOhneNotiz": "ohne Notiz",
+  "ende.markiertAus": "nicht mehr markiert",
+  "ende.markiertAufheben": "Aufheben",
+  "ende.markiertWieder": "Wieder markieren"
 }

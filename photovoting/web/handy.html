@@ -117,6 +117,21 @@
     align-items: center; justify-content: center; pointer-events: none; }
   .pfeil.links { left: 8px; } .pfeil.rechts { right: 8px; }
   #karte.leiter .pfeil { display: flex; }
+  /* „Noch zu bearbeiten“: Spielleiter tippt oben in die Mitte; Abzeichen für alle, wenn markiert */
+  .mark { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); height: 32px; padding: 0 12px;
+    border-radius: 999px; background: rgba(0,0,0,.38); color: rgba(255,255,255,.55); font-size: 16px; font-weight: 600;
+    display: none; align-items: center; gap: 6px; pointer-events: none; white-space: nowrap; }
+  .mark .wort { display: none; }
+  #karte.leiter.markierbar .mark { display: flex; }
+  #karte.markiert .mark { display: flex; background: #e0a020; color: #1a1a1a; }
+  #karte.markiert .mark .wort { display: inline; }
+  #karte.pause .mark { top: 80px; }          /* unter dem Pausentext „Angehalten von …“ */
+  #markiert-liste { display: none; flex-direction: column; gap: 10px; text-align: left; max-height: 40vh; overflow-y: auto; }
+  #markiert-liste .vs { display: flex; gap: 10px; align-items: center; background: rgba(255,255,255,.06); border-radius: 12px; padding: 8px; }
+  #markiert-liste .vs img { width: 84px; height: 64px; object-fit: cover; border-radius: 8px; flex: none; }
+  #markiert-liste .vs .wer { flex: 1; font-size: 14px; color: var(--leise); }
+  #markiert-liste .vs button { flex: none; padding: 10px 12px; border-radius: 10px; border: 0; font-size: 15px; }
+  #markiert-liste .vs.erledigt { opacity: .45; }
 
   /* Einstellungen */
   #einstellungen { padding: 8px 20px 20px; gap: 22px; overflow-y: auto; }
@@ -294,6 +309,7 @@
         <div class="stempel st-ja" data-i18n="show.stempelJa">SCHÖN</div><div class="stempel st-nein" data-i18n="show.stempelNein">NAJA</div><div class="stempel st-herz" data-i18n="show.stempelHerz">❤ LIEBLING</div><div class="stempel st-weg" data-i18n="show.stempelWeg">🗑 AUSSORTIEREN</div>
         <div class="video" id="video-marke" style="display:none" data-i18n="show.video">▶ Video</div>
         <div class="pfeil links">‹</div><div class="pfeil rechts">›</div>
+        <div class="mark">🔧<span class="wort" data-i18n="show.markiert">zu bearbeiten</span></div>
         <div class="dreh links">↺</div><div class="dreh mitte">☀</div><div class="dreh rechts">↻</div>
         <div id="hell-anzeige"></div>
         <div id="pausiert"></div>
@@ -444,6 +460,7 @@
     <h2 data-i18n="ende.fertig">Fertig!</h2>
     <p id="ende-text"></p>
     <div id="vorschlaege"></div>
+    <div id="markiert-liste"></div>
     <button class="gross" id="neu" data-i18n="allg.andererOrdner">Anderen Ordner wählen</button>
   </section>
 </main>
@@ -544,7 +561,7 @@ setInterval(() => { if (angemeldet && ich.name && z && !z.ich) senden({ typ: "na
 
 // Animationsklasse der Karte setzen, ohne die Spielleiter-Klassen (Pfeile, Drehsymbole) zu verlieren
 function kl(k, name) {
-  const bleiben = ["drehbar", "leiter"].filter((c) => k.classList.contains(c));
+  const bleiben = ["drehbar", "leiter", "markierbar", "markiert", "pause"].filter((c) => k.classList.contains(c));
   k.className = name; bleiben.forEach((c) => k.classList.add(c));
 }
 function seite(id) { document.querySelectorAll(".seite").forEach((s) => s.classList.toggle("an", s.id === id)); }
@@ -731,6 +748,8 @@ function show() {
   pl.classList.toggle("an", spiel && plus !== null && plus !== undefined);
   k.classList.toggle("drehbar", !!(z.ich && z.ich.leiter && it.art === "bild"));
   k.classList.toggle("leiter", !!(z.ich && z.ich.leiter));
+  k.classList.toggle("markierbar", it.art === "bild" || it.art === "video");
+  k.classList.toggle("markiert", !!it.markiert);
   const m = $("meine"), s = z.ich ? z.ich.stimme : 0;
   m.textContent = SYMBOL[s] || ""; m.classList.toggle("an", !!s);
   const p = $("pausiert");
@@ -751,6 +770,7 @@ function show() {
   vz.style.display = vs.length ? "block" : "none";
   $("hilfe-spiel").firstChild.textContent = z.aufdeckung ? t("show.aufgedecktListe", { liste: aufdeckText() }) : t("show.verdeckt");
   p.textContent = z.angehalten_von ? t("show.angehaltenVon", { name: z.angehalten_von }) : "";
+  $("karte").classList.toggle("pause", !!z.angehalten_von);
   quizZeigen();
   serieZeigen();
 }
@@ -1121,6 +1141,17 @@ function meldungenZeigen() {
     if (gehalten) { kl(k, "zurueck"); k.style.transform = ""; return; }
     const kurz = performance.now() - tippStart < 350 && Math.hypot(dx, dy) < 12;
     if (z && z.quiz && !(kurz && z.ich && z.ich.leiter)) { kl(k, "zurueck"); k.style.transform = ""; return; }   // Quiz: kein Wischen
+    if (kurz && z && z.ich && z.ich.leiter && !z.quiz && (z.item.art === "bild" || z.item.art === "video")) {
+      // Spielleiter: oben in der Mitte tippen = „noch zu bearbeiten“ an/aus
+      const r = k.getBoundingClientRect();
+      const fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+      if (fy < 0.18 && fx > 0.3 && fx < 0.7) {
+        if (navigator.vibrate) navigator.vibrate(25);
+        k.classList.toggle("markiert");          // sofort zeigen, der Server bestätigt
+        senden({ typ: "markieren" });
+        kl(k, "zurueck"); k.style.transform = ""; return;
+      }
+    }
     if (kurz && z && z.ich && z.ich.leiter && z.item.art === "bild") {   // Spielleiter: Ecke unten links/rechts = drehen
       const r = k.getBoundingClientRect();
       const fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
@@ -1200,8 +1231,9 @@ function ende(e) {
     t("ende.bewertungen", { n: e.bewertet }), e.herzen + " ❤",
     e.fotograf ? t("ende.fotografKurz", { quelle: e.fotograf.quelle }) : "",
   ].filter(Boolean).join(" · ");
-  const box = $("vorschlaege"), liste = e.vorschlaege || [];
   const leiter = !!(z && z.ich && z.ich.leiter);
+  markiertZeigen(e, leiter);
+  const box = $("vorschlaege"), liste = e.vorschlaege || [];
   box.style.display = leiter && liste.length ? "flex" : "none";
   box.innerHTML = "";
   if (!leiter || !liste.length) return;
@@ -1220,6 +1252,27 @@ function ende(e) {
       nein.onclick = () => senden({ typ: "aussortieren", sha: v.sha, behalten: true });
       r.append(ja, nein);
     }
+    box.appendChild(r);
+  });
+}
+// Liste „noch zu bearbeiten“ am Ende (nur Spielleiter): dort auch wieder aufheben
+function markiertZeigen(e, leiter) {
+  const box = $("markiert-liste"), liste = e.markiert || [];
+  box.style.display = leiter && liste.length ? "flex" : "none";
+  box.innerHTML = "";
+  if (!leiter || !liste.length) return;
+  const kopf = document.createElement("b");
+  kopf.textContent = t("ende.markiertTitel", { n: liste.filter((v) => v.an !== false).length }); box.appendChild(kopf);
+  liste.forEach((v) => {
+    const aus = v.an === false;
+    const r = document.createElement("div"); r.className = "vs" + (aus ? " erledigt" : "");
+    const img = document.createElement("img"); img.src = v.klein; img.alt = "";
+    const was = document.createElement("span"); was.className = "wer";
+    was.textContent = aus ? t("ende.markiertAus") : v.notiz ? t("allg.zitat", { text: v.notiz }) : t("ende.markiertOhneNotiz");
+    const knopf = document.createElement("button");
+    knopf.textContent = aus ? t("ende.markiertWieder") : t("ende.markiertAufheben");
+    knopf.onclick = () => senden({ typ: "markieren", sha: v.sha, an: aus });
+    r.append(img, was, knopf);
     box.appendChild(r);
   });
 }

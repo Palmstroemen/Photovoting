@@ -71,6 +71,9 @@ Wer zuerst den QR-Code scannt und seinen Namen eingibt, ist Spielleiter. Er wäh
 und hat zusätzlich:
 - **Blättern:** rechts tippen = weiter (2× = zehn weiter), links tippen = zurück (2× = zehn zurück, 3× = Anfang).
 - **Drehen:** unten links bzw. rechts tippen dreht ein Foto um 90°, dauerhaft; das Original bleibt unverändert.
+- **Noch zu bearbeiten 🔧:** oben in der Mitte tippen markiert ein Bild oder Video zum späteren Nacharbeiten am Rechner
+  (nochmal tippen hebt es auf). Alle sehen das 🔧, am Ende listet das Spielleiter-Handy die heute markierten Bilder
+  samt Notiz; dort lässt sich die Markierung auch wieder aufheben. Gespeichert in der Tabelle `markiert`.
 - **Helligkeit:** unten in der Mitte antippen und waagrecht wischen (Gammakurve), dauerhaft gespeichert.
 - **Aussortieren:** nach unten wischen (mit „Rückgängig“). Aussortierte Bilder fehlen in künftigen Shows.
 - **Videos:** 10 s vor oder zurück, überspringen. Videos laufen sonst immer bis zum Ende.
