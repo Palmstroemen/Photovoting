@@ -198,5 +198,33 @@ addEventListener("hashchange", aufklappen); aufklappen();
   const k = os && document.querySelector('.download[data-os="' + os + '"]');
   if (k) k.classList.add("erkannt");
 })();</script>
+<script>/* Download-Karten umdrehen: nach dem Klick steht auf der Rückseite, wie es weitergeht */
+(function () {
+  const de = document.documentElement.lang === "de";
+  const T = de ? {
+    titel: "Download läuft – so geht's weiter:", zurueck: "↺ zurück",
+    windows: ["ZIP-Datei doppelklicken → „Alle extrahieren“", "<b>Photovoting.exe</b> doppelklicken",
+              "Warnt Windows: „Weitere Informationen“ → „Trotzdem ausführen“"],
+    mac: ["ZIP-Datei doppelklicken – sie wird entpackt", "<b>Photovoting</b> mit gedrückter <kbd>ctrl</kbd>-Taste anklicken → „Öffnen“",
+          "Fragt der Mac nach dem Admin-Passwort: eingeben"],
+    linux: ["Archiv entpacken", "Programmdatei <b>Photovoting</b> starten", "Fotoordner wählen – fertig"]
+  } : {
+    titel: "Here's what's next:", zurueck: "↺ back",
+    windows: ["Double-click the ZIP file → “Extract all”", "Double-click <b>Photovoting.exe</b>",
+              "Warning? “More info” → “Run anyway”"],
+    mac: ["Double-click the ZIP file – it unpacks", "<kbd>ctrl</kbd>-click <b>Photovoting</b> → “Open”",
+          "Enter the admin password if your Mac asks"],
+    linux: ["Unpack the archive", "Start the program file <b>Photovoting</b>", "Choose your photo folder – done"]
+  };
+  document.querySelectorAll(".download[data-os]").forEach(function (a) {
+    const karte = document.createElement("div"), innen = document.createElement("div"), rueck = document.createElement("div");
+    karte.className = "dl-karte"; innen.className = "dl-innen"; rueck.className = "rueck";
+    rueck.innerHTML = "<b>" + T.titel + "</b><ol>" + T[a.dataset.os].map(function (s) { return "<li>" + s + "</li>"; }).join("") +
+      "</ol><button type=\"button\">" + T.zurueck + "</button>";
+    a.parentNode.insertBefore(karte, a); innen.appendChild(a); innen.appendChild(rueck); karte.appendChild(innen);
+    a.addEventListener("click", function () { setTimeout(function () { karte.classList.add("gedreht"); }, 200); });
+    rueck.querySelector("button").addEventListener("click", function () { karte.classList.remove("gedreht"); });
+  });
+})();</script>
 </body>
 </html>

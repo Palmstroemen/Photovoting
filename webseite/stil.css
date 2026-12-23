@@ -158,3 +158,22 @@ footer a { color: var(--leise); }
 details { background: var(--flaeche); border: 1px solid var(--rand); border-radius: 16px; padding: 16px 20px; margin-top: 14px; }
 details summary { cursor: pointer; font-weight: 650; }
 details p, details pre { margin-bottom: 0; }
+
+/* Download-Karten: nach dem Klick umdrehen und zeigen, wie es weitergeht */
+.dl-karte { flex: none; width: 184px; height: 184px; align-self: flex-start; perspective: 900px; }
+.dl-innen { position: relative; width: 100%; height: 100%; transition: transform .7s cubic-bezier(.3, .7, .3, 1.1);
+  transform-style: preserve-3d; }
+.dl-karte.gedreht .dl-innen { transform: rotateY(180deg); }
+.dl-karte .download, .dl-karte .rueck { position: absolute; inset: 0; width: auto; backface-visibility: hidden;
+  -webkit-backface-visibility: hidden; }
+.rueck { transform: rotateY(180deg); border-radius: 20px; padding: 12px 14px; background: var(--flaeche2);
+  border: 2px solid var(--akzent2); color: var(--tinte); display: flex; flex-direction: column; gap: 5px;
+  text-align: left; font-size: 12px; line-height: 1.28; }
+.rueck > b { color: var(--akzent2); font-size: 13px; }
+.rueck li b { color: var(--tinte); }
+.rueck ol { margin: 0; padding-left: 16px; display: grid; gap: 4px; }
+.rueck kbd { background: var(--grund, #111); border: 1px solid var(--rand); border-radius: 4px; padding: 0 4px; font-size: 11.5px; }
+.rueck button { margin-top: auto; align-self: flex-start; background: none; border: 0; padding: 0; color: var(--leise);
+  font: inherit; font-size: 12px; cursor: pointer; }
+.rueck button:hover { color: var(--tinte); }
+@media (prefers-reduced-motion: reduce) { .dl-innen { transition: none; } }

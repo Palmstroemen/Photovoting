@@ -41,7 +41,7 @@ TEXTE = {
         hier="Hier am Bildschirm starten",
         s2_tv="Oder gib im Browser deines Smart-TV diese Adresse ein:",
         s2_ok="✓ Das Hauptbild ist verbunden.",
-        kopieren="Kopieren", kopiert="Kopiert ✓",
+        lesezeichen="Tipp: Speichere die Adresse am Fernseher als Lesezeichen – dann geht's beim nächsten Mal schneller.",
         s3_titel="Spielleiter werden",
         s3_text="Scanne dann selbst als Erste(r) den QR-Code am Hauptbild. Damit wirst du Spielleiter und bekommst "
                 "Sonderfunktionen, die die anderen Mitspieler nicht haben. Danach scannen alle anderen.",
@@ -73,7 +73,7 @@ TEXTE = {
         hier="Start on this screen",
         s2_tv="Or enter this address in your smart TV's browser:",
         s2_ok="✓ The main screen is connected.",
-        kopieren="Copy", kopiert="Copied ✓",
+        lesezeichen="Tip: bookmark this address on the TV – it's quicker next time.",
         s3_titel="Become the game master",
         s3_text="Then be the first to scan the QR code on the main screen. That makes you the game master, with "
                 "special controls the other players don't have. After that, everyone else scans.",
@@ -221,7 +221,7 @@ class Steuerung:
 
     def _kopf(self, eltern):
         kopf = self.tk.Frame(eltern, bg=GRUND)
-        kopf.pack(fill="x", pady=(0, 18))
+        kopf.pack(fill="x", pady=(0, 12))
         try:
             self._logo = self.tk.PhotoImage(file=str(Path(__file__).parent / "web" / "icon-128.png"))
             self.tk.Label(kopf, image=self._logo, bg=GRUND).pack(side="left", padx=(0, 18))
@@ -229,13 +229,13 @@ class Steuerung:
             pass
         rechts = self.tk.Frame(kopf, bg=GRUND)
         rechts.pack(side="left", fill="x", expand=True)
-        self._text(rechts, self.t["titel"], 30, TINTE, ("bold",))
+        self._text(rechts, self.t["titel"], 26, TINTE, ("bold",))
         self._text(rechts, self.t["unterzeile"], 14, AKZENT)
 
     def _schritt(self, eltern, nummer, titel):
         """Ein nummerierter Schritt; gibt den Inhaltsbereich zurück."""
-        zeile = self.tk.Frame(eltern, bg=FLAECHE, padx=int(16 * self.faktor), pady=int(14 * self.faktor))
-        zeile.pack(fill="x", pady=(0, 10))
+        zeile = self.tk.Frame(eltern, bg=FLAECHE, padx=int(16 * self.faktor), pady=int(10 * self.faktor))
+        zeile.pack(fill="x", pady=(0, 8))
         self.tk.Label(zeile, text=str(nummer), bg=AKZENT, fg=GRUND, font=self._schrift(16, "bold"),
                       width=2).pack(side="left", anchor="n", padx=(0, 14))
         inhalt = self.tk.Frame(zeile, bg=FLAECHE)
@@ -313,7 +313,7 @@ class Steuerung:
     # ---------------------------------------------------------------- Fenster
     def _oberflaeche(self, ordner: Path):
         tk, t = self.tk, self.t
-        r = tk.Frame(self.fenster, bg=GRUND, padx=int(28 * self.faktor), pady=int(24 * self.faktor))
+        r = tk.Frame(self.fenster, bg=GRUND, padx=int(24 * self.faktor), pady=int(18 * self.faktor))
         r.pack(fill="both", expand=True)
         self._kopf(r)
 
@@ -337,8 +337,7 @@ class Steuerung:
             mono = "Courier"
         tk.Label(zeile, textvariable=self.adresse, bg=GRUND, fg=AKZENT, font=(mono, 17, "bold"),
                  padx=int(12 * self.faktor), pady=int(6 * self.faktor), anchor="w").pack(side="left", fill="x", expand=True)
-        self.kopier_knopf = self._knopf(zeile, t["kopieren"], self._kopieren, haupt=False, groesse=12,
-                                        side="left", padx=(8, 0), fill="y")
+        self._text(s2, t["lesezeichen"], 11, LEISE, breite=560, pady=(6, 0))
         self.ok2 = tk.StringVar()
         self._text(s2, var=self.ok2, groesse=12, farbe=OK, art=("bold",), pady=(6, 0))
 
@@ -351,7 +350,7 @@ class Steuerung:
         fuss.pack(fill="x", pady=(8, 0))
         links = tk.Frame(fuss, bg=GRUND)
         links.pack(side="left", fill="x", expand=True)
-        self._text(links, t["ordner"].format(ordner=ordner), 11, TINTE, breite=360)
+        self._text(links, t["ordner"].format(ordner=ordner), 11, TINTE, breite=420)
         self.stand = tk.StringVar(value=t["auflisten"])
         self._text(links, var=self.stand, groesse=11, farbe=LEISE)
         self._text(links, t["offen"] + "   " + t["version"].format(v=__version__), 10, "#6f6d68", pady=(4, 0))
@@ -380,12 +379,6 @@ class Steuerung:
             except Exception:
                 pass
         self.fenster.after(1500, self._stand)
-
-    def _kopieren(self):
-        self.fenster.clipboard_clear()
-        self.fenster.clipboard_append(self.adresse.get())
-        self.kopier_knopf.configure(text=self.t["kopiert"])
-        self.fenster.after(1500, lambda: self.kopier_knopf.configure(text=self.t["kopieren"]))
 
     def _hier_oeffnen(self):
         webbrowser.open(f"http://localhost:{self.port}/tv")
