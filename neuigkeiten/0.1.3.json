@@ -1,0 +1,16 @@
+{
+  "datum": "2026-12-23",
+  "neu": {
+    "de": [
+      "Neu: Photovoting für Laptop und PC – herunterladen, doppelklicken, Fotoordner wählen. Für Windows, Mac und Linux, ganz ohne Docker und Kommandozeile.",
+      "Ein kleines Fenster zeigt die Adresse für den Fernseher und wie weit das Einlesen ist; „Beenden“ stoppt alles.",
+      "Videos werden auch ohne ffprobe gelesen (Aufnahmezeit, Größe, Dauer)."
+    ],
+    "en": [
+      "New: Photovoting for laptop and PC – download, double-click, choose your photo folder. For Windows, Mac and Linux, no Docker or command line needed.",
+      "A small window shows the address for the TV and the reading progress; “Quit” stops everything.",
+      "Videos are read even without ffprobe (capture time, size, duration)."
+    ]
+  },
+  "tickets": {}
+}
