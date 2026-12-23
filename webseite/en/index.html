@@ -36,7 +36,7 @@
       <a class="knopf" href="#install">Try it for free</a>
       <a class="knopf zweit" href="#how">How it works</a>
     </div>
-    <p class="klein">Free · open source · your photos stay at home</p>
+    <p class="klein">Free · for Windows, Mac, Linux and NAS · your photos stay at home</p>
   </div>
   <img src="../bilder/held.jpg" width="1722" height="1172" alt="TV showing the answer of the quiz “When was this?”, next to a phone with the year slider">
 </div></section>
@@ -144,17 +144,35 @@
   <div class="ueber">Install</div>
   <h2>Try it for free.</h2>
   <div class="brauchst">
-    <div><div class="symbol">💻</div><b>A computer at home</b><p class="leise">A laptop, a NAS or any other computer with Docker. It needs access to your photos.</p></div>
+    <div><div class="symbol">💻</div><b>A computer at home</b><p class="leise">A laptop or PC with Windows, Mac or Linux – or a NAS. It needs access to your photos.</p></div>
     <div><div class="symbol">📺</div><b>A TV with a browser</b><p class="leise">Smart TV, a laptop on HDMI or a small mini PC – anything that shows a web page.</p></div>
     <div><div class="symbol">📱</div><b>Phones</b><p class="leise">As many as are playing. Any modern browser will do, no app.</p></div>
   </div>
-  <pre>git clone https://github.com/Palmstroemen/Photovoting.git photovoting
+  <h3>For laptop and PC – download and double-click</h3>
+  <div class="downloads">
+    <a class="download" href="https://github.com/Palmstroemen/Photovoting/releases/latest/download/Photovoting-Windows.zip"><b>⊞ Windows</b><span>Windows 10 and 11 · ZIP with Photovoting.exe</span></a>
+    <a class="download" href="https://github.com/Palmstroemen/Photovoting/releases/latest/download/Photovoting-macOS.zip"><b>🍎 Mac</b><span>macOS · ZIP with Photovoting.app</span></a>
+    <a class="download zweit" href="https://github.com/Palmstroemen/Photovoting/releases/latest/download/Photovoting-Linux.tar.gz"><b>🐧 Linux</b><span>64-bit · a single program file</span></a>
+  </div>
+  <ol class="schritte-klein">
+    <li>Download, unzip and start <b>Photovoting</b>.</li>
+    <li>On first start, <b>choose your photo folder</b> – on this computer or a connected NAS drive.</li>
+    <li>Open the address shown in the <b>TV's</b> browser, e.g. <code>http://192.168.1.20:8080/tv</code>.</li>
+    <li>Everyone scans the <b>QR code</b> on the TV – off you go. Keep the window open while you watch.</li>
+  </ol>
+  <details><summary>Windows or Mac shows a warning on first start?</summary>
+    <p class="leise">Photovoting isn't signed with Microsoft or Apple (yet), so both ask once.
+      <b>Windows:</b> “Windows protected your PC” → “More info” → “Run anyway”.
+      <b>Mac:</b> right-click Photovoting → “Open” → “Open”. If the firewall asks, allow “Private networks” –
+      otherwise the phones can't find the computer.</p></details>
+  <details><summary>On a NAS or Linux server (Docker)</summary>
+    <p class="leise">Runs around the clock without a laptop switched on.</p>
+    <pre>git clone https://github.com/Palmstroemen/Photovoting.git photovoting
 cd photovoting
 cp .env.beispiel .env      # enter NAS access and photo folder
 docker compose up -d</pre>
-  <p class="leise">Then open <code>http://&lt;computer&gt;:8080/tv</code> on the TV and scan the QR code.
-    Full instructions on <a href="https://github.com/Palmstroemen/Photovoting#readme">GitHub</a> (in German for now).
-    A double-click version for laptops and a NAS package are in the works.</p>
+    <p class="leise">Then open <code>http://&lt;computer&gt;:8080/tv</code> on the TV. Details on
+      <a href="https://github.com/Palmstroemen/Photovoting#readme">GitHub</a> (in German for now). A NAS package is in the works.</p></details>
   <div class="neu"><b>Version {{VERSION}}</b> <span class="leise">· {{DATUM}}</span>{{NEU_EN}}</div>
 </div></section>
 

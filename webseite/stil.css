@@ -137,3 +137,20 @@ code { font: 15px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; back
 footer { padding: 46px 0 60px; border-top: 1px solid var(--rand); color: var(--leise); font-size: 15px; }
 footer .innen { display: flex; flex-wrap: wrap; gap: 14px 28px; justify-content: space-between; }
 footer a { color: var(--leise); }
+
+/* Downloads */
+.downloads { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 26px 0 10px; }
+.download { display: flex; flex-direction: column; gap: 4px; padding: 20px 22px; border-radius: 18px; text-decoration: none;
+  background: var(--akzent); color: #1a1406; }
+.download b { font-size: 20px; }
+.download span { font-size: 14px; opacity: .8; }
+.download.zweit { background: var(--flaeche2); color: var(--tinte); border: 1px solid var(--rand); }
+.schritte-klein { counter-reset: s; list-style: none; padding: 0; margin: 22px 0; display: grid; gap: 10px; }
+.schritte-klein li { counter-increment: s; position: relative; padding-left: 42px; min-height: 28px; }
+.schritte-klein li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 28px; height: 28px;
+  border-radius: 50%; display: grid; place-items: center; background: var(--flaeche2); color: var(--akzent2);
+  font-weight: 800; font-size: 15px; }
+details { background: var(--flaeche); border: 1px solid var(--rand); border-radius: 16px; padding: 16px 20px; margin-top: 14px; }
+details summary { cursor: pointer; font-weight: 650; }
+details p, details pre { margin-bottom: 0; }
+@media (max-width: 760px) { .downloads { grid-template-columns: 1fr; } }

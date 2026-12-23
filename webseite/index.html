@@ -36,7 +36,7 @@
       <a class="knopf" href="#installieren">Kostenlos ausprobieren</a>
       <a class="knopf zweit" href="#so-gehts">So geht's</a>
     </div>
-    <p class="klein">Kostenlos · Open Source · deine Fotos bleiben zu Hause</p>
+    <p class="klein">Kostenlos · für Windows, Mac, Linux und NAS · deine Fotos bleiben zu Hause</p>
   </div>
   <img src="bilder/held.jpg" width="1722" height="1172" alt="Fernseher zeigt die Auflösung des Quiz „Wann war das?“, daneben ein Handy mit dem Jahres-Regler">
 </div></section>
@@ -145,17 +145,35 @@
   <div class="ueber">Installieren</div>
   <h2>Kostenlos ausprobieren.</h2>
   <div class="brauchst">
-    <div><div class="symbol">💻</div><b>Ein Rechner im Heimnetz</b><p class="leise">Ein Laptop, ein NAS oder ein anderer Rechner mit Docker. Er braucht Zugriff auf deine Fotos.</p></div>
+    <div><div class="symbol">💻</div><b>Ein Rechner im Heimnetz</b><p class="leise">Ein Laptop oder PC mit Windows, Mac oder Linux – oder ein NAS. Er braucht Zugriff auf deine Fotos.</p></div>
     <div><div class="symbol">📺</div><b>Ein Fernseher mit Browser</b><p class="leise">Smart-TV, Laptop am HDMI-Kabel oder ein kleiner Mini-PC – Hauptsache, er zeigt eine Webseite.</p></div>
     <div><div class="symbol">📱</div><b>Handys</b><p class="leise">So viele, wie mitspielen. Jeder moderne Browser genügt, keine App.</p></div>
   </div>
-  <pre>git clone https://github.com/Palmstroemen/Photovoting.git photovoting
+  <h3>Für Laptop und PC – herunterladen und doppelklicken</h3>
+  <div class="downloads">
+    <a class="download" href="https://github.com/Palmstroemen/Photovoting/releases/latest/download/Photovoting-Windows.zip"><b>⊞ Windows</b><span>Windows 10 und 11 · ZIP mit Photovoting.exe</span></a>
+    <a class="download" href="https://github.com/Palmstroemen/Photovoting/releases/latest/download/Photovoting-macOS.zip"><b>🍎 Mac</b><span>macOS · ZIP mit Photovoting.app</span></a>
+    <a class="download zweit" href="https://github.com/Palmstroemen/Photovoting/releases/latest/download/Photovoting-Linux.tar.gz"><b>🐧 Linux</b><span>64 Bit · eine Programmdatei</span></a>
+  </div>
+  <ol class="schritte-klein">
+    <li>Herunterladen, entpacken und <b>Photovoting</b> starten.</li>
+    <li>Beim ersten Start den <b>Fotoordner wählen</b> – auf dem Rechner oder ein verbundenes NAS-Laufwerk.</li>
+    <li>Die angezeigte Adresse am <b>Fernseher</b> im Browser öffnen, z. B. <code>http://192.168.1.20:8080/tv</code>.</li>
+    <li>Alle scannen den <b>QR-Code</b> am Fernseher – los geht's. Das Fenster offen lassen, solange ihr schaut.</li>
+  </ol>
+  <details><summary>Windows oder Mac warnt beim ersten Start?</summary>
+    <p class="leise">Photovoting ist (noch) nicht bei Microsoft und Apple signiert, deshalb fragen beide einmal nach.
+      <b>Windows:</b> „Der Computer wurde durch Windows geschützt“ → „Weitere Informationen“ → „Trotzdem ausführen“.
+      <b>Mac:</b> Rechtsklick auf Photovoting → „Öffnen“ → „Öffnen“. Fragt die Firewall, „Private Netzwerke“ erlauben –
+      sonst finden die Handys den Rechner nicht.</p></details>
+  <details><summary>Auf dem NAS oder einem Linux-Server (Docker)</summary>
+    <p class="leise">Läuft rund um die Uhr, ohne dass ein Laptop eingeschaltet sein muss.</p>
+    <pre>git clone https://github.com/Palmstroemen/Photovoting.git photovoting
 cd photovoting
 cp .env.beispiel .env      # Zugang zum NAS und Fotoordner eintragen
 docker compose up -d</pre>
-  <p class="leise">Dann am Fernseher <code>http://&lt;Rechner&gt;:8080/tv</code> öffnen und den QR-Code scannen.
-    Ausführliche Anleitung auf <a href="https://github.com/Palmstroemen/Photovoting#readme">GitHub</a>.
-    Eine einfache Fassung zum Doppelklicken für Laptops und ein Paket fürs NAS-Paketzentrum sind in Arbeit.</p>
+    <p class="leise">Dann am Fernseher <code>http://&lt;Rechner&gt;:8080/tv</code> öffnen. Ausführlich auf
+      <a href="https://github.com/Palmstroemen/Photovoting#readme">GitHub</a>. Ein Paket fürs NAS-Paketzentrum ist in Arbeit.</p></details>
   <div class="neu"><b>Version {{VERSION}}</b> <span class="leise">· {{DATUM}}</span>{{NEU_DE}}</div>
 </div></section>
 
