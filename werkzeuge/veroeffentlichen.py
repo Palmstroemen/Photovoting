@@ -23,24 +23,19 @@ md = [f"## Was ist neu in {v}", ""] + [f"- {x}" for x in n["neu"]["de"]] + ["", 
      "docker compose pull && docker compose up -d", "```"]
 (ziel / "notizen.md").write_text("\n".join(md) + "\n", encoding="utf-8")
 
-punkte = lambda xs: "".join(f"<li>{html.escape(x)}</li>" for x in xs)
-(ziel / "index.html").write_text(f"""<!doctype html><html lang="de"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>Photovoting</title>
-<style>body{{font-family:system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;line-height:1.55;
-background:#15141a;color:#eee}}a{{color:#ffd54a}}code,pre{{background:#000;padding:2px 6px;border-radius:6px}}
-pre{{padding:12px;overflow-x:auto}}h1{{font-weight:500}}small{{color:#aaa}}</style></head><body>
-<h1>📺 Photovoting</h1>
-<p>Familien-Diaschau am Fernseher: Fotos und Videos vom NAS, alle bewerten mit dem Handy – mit Spielmodus, Quiz
-und Serien-Duell.<br><small>Family slideshow on the TV: everyone rates photos and videos with their phone.</small></p>
-<h2>Version {html.escape(v)} <small>({html.escape(n["datum"])})</small></h2>
-<ul>{punkte(n["neu"]["de"])}</ul>
-<h2>Installieren</h2>
-<pre>git clone https://github.com/{REPO}.git photovoting && cd photovoting
-cp .env.beispiel .env   # NAS-Zugang und Ordner eintragen
-docker compose up -d</pre>
-<p>Aktualisieren: <code>docker compose pull &amp;&amp; docker compose up -d</code></p>
-<p><a href="https://github.com/{REPO}">Code und Anleitung auf GitHub</a> ·
-<a href="https://github.com/{REPO}/releases">Alle Versionen</a></p>
-</body></html>
-""", encoding="utf-8")
-print("Seite gebaut:", sorted(p.name for p in ziel.iterdir()), "| erledigte Tickets:", len(tickets))
+# Projektseite: Vorlage aus webseite/ kopieren, Version und „Was ist neu“ einsetzen
+import shutil
+from datetime import date
+shutil.copytree("webseite", ziel, dirs_exist_ok=True)
+tag = date.fromisoformat(n["datum"])
+MONATE = "January February March April May June July August September October November December".split()
+MONATE_DE = "Januar Februar März April Mai Juni Juli August September Oktober November Dezember".split()
+liste = lambda xs: "<ul>" + "".join(f"<li>{html.escape(x)}</li>" for x in xs) + "</ul>"
+werte = {"{{VERSION}}": html.escape(v), "{{NEU_DE}}": liste(n["neu"]["de"]), "{{NEU_EN}}": liste(n["neu"]["en"])}
+for seite_datei in ziel.rglob("*.html"):
+    t = seite_datei.read_text(encoding="utf-8")
+    datum = f"{tag.day}. {MONATE_DE[tag.month - 1]} {tag.year}" if "/en/" not in str(seite_datei) else f"{tag.day} {MONATE[tag.month - 1]} {tag.year}"
+    for a, b in {**werte, "{{DATUM}}": datum}.items():
+        t = t.replace(a, b)
+    seite_datei.write_text(t, encoding="utf-8")
+print("Seite gebaut:", sorted(str(p.relative_to(ziel)) for p in ziel.rglob("*") if p.is_file()), "| erledigte Tickets:", len(tickets))

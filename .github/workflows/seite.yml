@@ -1,0 +1,34 @@
+# Projektseite neu bauen, wenn sich nur die Seite ändert (ohne neue Version): webseite/ + aktuelle Neuigkeiten.
+name: Projektseite
+on:
+  push:
+    branches: [main]
+    paths: ["webseite/**", "werkzeuge/veroeffentlichen.py", "neuigkeiten/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Projektseite bauen
+        run: |
+          V=$(python3 -c "import re;print(re.search(r'__version__ = \"(.+?)\"', open('photovoting/__init__.py').read()).group(1))")
+          python3 werkzeuge/veroeffentlichen.py "$V" seite
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: seite
+  seite:
+    needs: bauen
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4
