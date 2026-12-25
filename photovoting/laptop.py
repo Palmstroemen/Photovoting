@@ -27,6 +27,8 @@ TEXTE = {
                    "Unterordner (z. B. Jahre, Urlaube) werden zu Ordnern in der Diaschau.",
         waehlen="Fotoordner wählen …", oderpfad="Oder den Pfad des Ordners hier eintippen oder einfügen:",
         weiter="Weiter", keinordner="Diesen Ordner gibt es nicht.",
+        wechseln="Anderen Fotoordner wählen", hoeher="↑ Eine Ebene höher", abbrechen="Abbrechen",
+        wechsel_erkl="Wähle einen anderen Ordner oder kürze den Pfad unten. Unterordner werden zu Ordnern in der Diaschau.",
         machinweis="Tipp: Im Finder mit gedrückter Wahltaste (⌥) rechts auf den Ordner klicken → „… als Pfadname kopieren“.",
         s1_titel="WLAN-Zugriff erlauben",
         s1_mac="Für die Kommunikation mit den Handys braucht die App Zugriff aufs WLAN. Fragt dein Mac nach dem "
@@ -65,6 +67,8 @@ TEXTE = {
                    "Subfolders (e.g. years, holidays) become folders in the slideshow.",
         waehlen="Choose photo folder …", oderpfad="Or type or paste the folder's path here:",
         weiter="Continue", keinordner="This folder doesn't exist.",
+        wechseln="Choose another photo folder", hoeher="↑ One level up", abbrechen="Cancel",
+        wechsel_erkl="Pick another folder or shorten the path below. Subfolders become folders in the slideshow.",
         machinweis="Tip: in Finder, right-click the folder while holding Option (⌥) → “Copy … as Pathname”.",
         s1_titel="Allow Wi-Fi access",
         s1_mac="To talk to the phones, the app needs access to your Wi-Fi. If your Mac asks for the admin "
@@ -235,7 +239,16 @@ class Steuerung:
         self.fenster.focus_force()
 
     def _starten(self, ordner: Path):
-        self.port = freier_port()
+        self.port = None
+        alter = os.environ.pop("PV_NEUSTART_PORT", "")
+        if alter.isdigit():                 # nach Ordnerwechsel: denselben Port wieder nehmen, sobald der alte frei ist
+            import time
+            for _ in range(50):
+                self.port = freier_port(int(alter), int(alter))
+                if self.port:
+                    break
+                time.sleep(0.1)
+        self.port = self.port or freier_port()
         if not self.port:
             self._meldung(self.t["keinport"])
             return
@@ -290,14 +303,15 @@ class Steuerung:
         self._text(inhalt, titel, 15, TINTE, ("bold",), pady=(0, 4))
         return inhalt
 
-    def _willkommen(self):
+    def _willkommen(self, wechsel: bool = False):
+        """Ordnerwahl. wechsel=True: aus der laufenden App heraus, mit dem bisherigen Pfad zum Kürzen und Abbrechen."""
         tk, t = self.tk, self.t
         r = tk.Frame(self.fenster, bg=GRUND, padx=int(28 * self.faktor), pady=int(24 * self.faktor))
         r.pack(fill="both", expand=True)
         self._willkommen_rahmen = r
         self._kopf(r)
-        inhalt = self._schritt(r, "★", t["willkommen"])
-        self._text(inhalt, t["erklaerung"], 12, LEISE, breite=540, pady=(0, 14))
+        inhalt = self._schritt(r, "★", t["wechseln"] if wechsel else t["willkommen"])
+        self._text(inhalt, t["wechsel_erkl"] if wechsel else t["erklaerung"], 12, LEISE, breite=540, pady=(0, 14))
         self._knopf(inhalt, t["waehlen"], self._dialog, anchor="w")
         self._text(inhalt, t["oderpfad"], 11, LEISE, breite=540, pady=(18, 4))
         zeile = tk.Frame(inhalt, bg=FLAECHE)
@@ -308,6 +322,14 @@ class Steuerung:
         feld.pack(side="left", fill="x", expand=True, ipady=int(5 * self.faktor))
         feld.bind("<Return>", lambda e: self._pfad_uebernehmen())
         self._knopf(zeile, t["weiter"], self._pfad_uebernehmen, haupt=False, groesse=12, side="left", padx=(8, 0))
+        if wechsel:
+            self.pfad.set(self.einst.get("ordner") or "")
+            feld.icursor("end")
+            feld.after(50, lambda: feld.xview_moveto(1.0))
+            unten = tk.Frame(inhalt, bg=FLAECHE)
+            unten.pack(fill="x", pady=(8, 0))
+            self._knopf(unten, t["hoeher"], self._ebene_hoeher, haupt=False, groesse=12, side="left")
+            self._knopf(unten, t["abbrechen"], self._wechsel_abbrechen, haupt=False, groesse=12, side="right")
         if sys.platform == "darwin":
             self._text(inhalt, t["machinweis"], 11, LEISE, breite=540, pady=(6, 0))
         self.fehler = tk.StringVar()
@@ -335,14 +357,16 @@ class Steuerung:
     def _ordner_setzen(self, ordner: Path):
         self.einst["ordner"] = str(ordner)
         self.einst_datei.write_text(json.dumps(self.einst, ensure_ascii=False, indent=1), encoding="utf-8")
-        if getattr(self, "_willkommen_rahmen", None):
+        if getattr(self, "_willkommen_rahmen", None) and not getattr(self, "_haupt_rahmen", None):
             self._willkommen_rahmen.destroy()
             self._willkommen_rahmen = None
             self._starten(ordner)
         else:                               # Ordner gewechselt, Server läuft schon: neu starten
+            if getattr(self, "_willkommen_rahmen", None):
+                self._wechsel_abbrechen()
             self.stand.set(self.t["neustart"])
             self.fenster.update()
-            neu_starten()
+            neu_starten(self.port)
 
     def _server(self, ordner: Path):
         from aiohttp import web
@@ -362,6 +386,7 @@ class Steuerung:
         tk, t = self.tk, self.t
         r = tk.Frame(self.fenster, bg=GRUND, padx=int(24 * self.faktor), pady=int(18 * self.faktor))
         r.pack(fill="both", expand=True)
+        self._haupt_rahmen = r
         self._kopf(r)
 
         s1 = self._schritt(r, 1, t["s1_titel"])
@@ -417,8 +442,8 @@ class Steuerung:
             self.adresse.set(r.adresse.rstrip("/") + "/tv")
             s = r.bestand.katalog.stand
             gelistet, offen = s.get("gelistet") or 0, s.get("offen") or 0
-            if s.get("phase") == "auflisten" and not gelistet:
-                self.stand.set(self.t["auflisten"])
+            if s.get("phase") in ("startet", "listet Ordner auf"):
+                self.stand.set(self.t["auflisten"] + (f"  ({gelistet})" if gelistet else ""))
             elif offen:
                 self.stand.set(self.t["einlesen"].format(fertig=max(0, gelistet - offen), gesamt=gelistet))
             else:
@@ -454,7 +479,21 @@ class Steuerung:
         webbrowser.open(f"http://localhost:{self.port}/tv")
 
     def _ordner_aendern(self):
-        self._dialog()
+        """Hauptansicht ausblenden, Ordnerwahl mit dem bisherigen Pfad zeigen (Server läuft weiter bis zur Wahl)."""
+        if getattr(self, "_willkommen_rahmen", None):
+            return
+        self._haupt_rahmen.pack_forget()
+        self._willkommen(wechsel=True)
+
+    def _ebene_hoeher(self):
+        p = Path(os.path.expanduser(self.pfad.get().strip().strip("'\"") or "."))
+        self.pfad.set(str(p.parent))
+        self.fehler.set("")
+
+    def _wechsel_abbrechen(self):
+        self._willkommen_rahmen.destroy()
+        self._willkommen_rahmen = None
+        self._haupt_rahmen.pack(fill="both", expand=True)
 
     def _meldung(self, text):
         from tkinter import messagebox
@@ -515,7 +554,10 @@ def selbsttest() -> int:
     return 0 if ok else 1
 
 
-def neu_starten():
+def neu_starten(port: int | None = None):
+    os.environ.pop("PV_PORT", None)
+    if port:
+        os.environ["PV_NEUSTART_PORT"] = str(port)
     if getattr(sys, "frozen", False):
         befehl = [sys.executable] + sys.argv[1:]
     else:
