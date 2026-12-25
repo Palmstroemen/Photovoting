@@ -137,6 +137,8 @@
   #wahl .kopf .zeile { display: flex; align-items: baseline; gap: 26px; min-width: 0; }
   #wahl .kopf h1 { font-size: 64px; line-height: 1.1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #wahl .kopf .wer { flex: none; margin-left: auto; font-size: 26px; color: var(--leise); }
+  #wahl-stand { font-size: 22px; color: var(--akzent, #e8b04a); min-height: 1.2em; margin-top: 6px; }
+  #wahl-stand:empty { display: none; }
   #wahl .pfad { font-size: 24px; color: var(--leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.2em; }
   #band { position: absolute; left: 0; right: 0; top: 230px; height: 560px; display: flex; align-items: center; gap: 46px;
     padding: 0 960px; overflow: hidden; }
@@ -260,6 +262,7 @@
   <div class="kopf">
     <div class="pfad" id="wahl-pfad"></div>
     <div class="zeile"><h1 id="wahl-titel"></h1><div class="wer" id="wahl-wer"></div></div>
+    <div id="wahl-stand"></div>
   </div>
   <div id="band"></div>
 </section>
@@ -483,13 +486,21 @@ function startbild(shas) {
 }
 
 let bandPfad = null;
+function lesenText() {        // solange der Katalog noch Ordner durchsucht oder Fotos liest
+  const k = z.katalog || {};
+  if (!k.phase || k.phase === "fertig" || String(k.phase).startsWith("Fehler")) return "";
+  return k.gelistet ? t("wahl.lesen", { n: zahl(k.gelistet) }) : t("wahl.lesenLeer");
+}
+
 function auswahl(o, fokus) {
   $("wahl-titel").textContent = o.pfad ? ordnerTitel(o.name) : t("wahl.alleOrdner");
   $("wahl-wer").textContent = t("wahl.waehlt", { name: z.leiter });
   $("wahl-pfad").textContent = o.pfad ? o.pfad.split("/").slice(1, -1).join("  ›  ") : "";
+  $("wahl-stand").textContent = lesenText();
   const band = $("band");
-  if (bandPfad !== o.pfad) {
-    bandPfad = o.pfad;
+  const kennung = o.pfad + "|" + o.unterordner.map((u) => u.pfad + ":" + u.anzahl).join(",");
+  if (bandPfad !== kennung) {
+    bandPfad = kennung;
     band.innerHTML = "";
     o.unterordner.forEach((u) => {
       const k = document.createElement("div"); k.className = "karte"; k.dataset.pfad = u.pfad;

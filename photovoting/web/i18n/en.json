@@ -13,6 +13,8 @@
   "allg.zitat": "“{text}”",
   "start.text": "Scan to join – whoever comes first picks the folder.",
   "wahl.waehlt": "👑 {name} is choosing …",
+  "wahl.lesen": "⏳ Reading photos … {n} found – more folders keep appearing",
+  "wahl.lesenLeer": "⏳ Reading photos – the first folders appear shortly …",
   "wahl.alleOrdner": "All folders",
   "lobby.scannen": "Scan to join!",
   "lobby.heute": "Today we're watching",

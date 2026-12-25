@@ -191,13 +191,14 @@ class Katalog:
                     eintraege = list(os.scandir(ordner))
                 except OSError:
                     continue
+                unterordner = []
                 for e in eintraege:
                     name = e.name
                     if name.startswith(".") or name.lower() in AUSLASSEN:
                         continue
                     try:
                         if e.is_dir(follow_symlinks=False):
-                            stapel.append(Path(e.path))
+                            unterordner.append(Path(e.path))
                             continue
                         endung = os.path.splitext(name)[1].lower()
                         if endung not in BILD and endung not in VIDEO:
@@ -206,31 +207,54 @@ class Katalog:
                     except OSError:
                         continue
                     yield os.path.relpath(e.path, self.quellen).replace(os.sep, "/"), st.st_size, st.st_mtime
+                # zuletzt auf den Stapel = zuerst dran: Jahres-/Datumsordner absteigend (2026 vor 2025 …),
+                # danach Themenordner wie „Natur“
+                stapel.extend(sorted(unterordner, key=lambda q: (q.name[:1].isdigit(), q.name.lower())))
 
     def _auflisten(self):
+        """Ordner durchgehen und laufend eintragen: alle paar Sekunden die neuen Dateien in den Katalog schreiben und
+        gleich lesen. So erscheinen die ersten Ordner nach Sekunden, nicht erst nach dem ganzen (Netz-)Laufwerk."""
         self.stand["phase"] = "listet Ordner auf"
-        platte = {}
-        for pfad, groesse, mtime in self._dateien_auf_platte():
-            platte[pfad] = (groesse, mtime)
-            if len(platte) % 5000 == 0:
-                self.stand["gelistet"] = len(platte)
-        self.stand["gelistet"] = len(platte)
+        self.stand["gelistet"] = 0
         with self._con() as con:
             bekannt = {p: (g, m) for p, g, m in con.execute("SELECT pfad, groesse, mtime FROM dateien")}
-            fehlt = [p for p in bekannt if p not in platte]
-            if bekannt and len(fehlt) > 0.2 * len(bekannt):
-                print(f"Katalog: {len(fehlt)} von {len(bekannt)} Dateien fehlen – Freigabe nicht eingehängt? "
-                      f"Es wird nichts gelöscht.", flush=True)
-            elif fehlt:
+        platte, neu, geaendert = {}, [], []
+        zeit = time.monotonic()
+        zahl_neu = zahl_geaendert = 0
+
+        def eintragen():
+            nonlocal neu, geaendert, zeit, zahl_neu, zahl_geaendert
+            if neu or geaendert:
+                with self._con() as con:
+                    con.executemany("INSERT OR IGNORE INTO dateien (pfad, groesse, mtime) VALUES (?,?,?)", neu)
+                    con.executemany("UPDATE dateien SET groesse=?, mtime=?, kennung=NULL, fehler=NULL WHERE pfad=?",
+                                    geaendert)
+                zahl_neu += len(neu)
+                zahl_geaendert += len(geaendert)
+                neu, geaendert = [], []
+                self._lesen(zwischendurch=True)
+            zeit = time.monotonic()
+
+        for pfad, groesse, mtime in self._dateien_auf_platte():
+            platte[pfad] = (groesse, mtime)
+            alt = bekannt.get(pfad)
+            if alt is None:
+                neu.append((pfad, groesse, mtime))
+            elif alt != (groesse, mtime):
+                geaendert.append((groesse, mtime, pfad))
+            self.stand["gelistet"] = len(platte)
+            if len(neu) + len(geaendert) >= 400 or (neu or geaendert) and time.monotonic() - zeit > 3:
+                eintragen()
+        eintragen()
+        fehlt = [p for p in bekannt if p not in platte]
+        if bekannt and len(fehlt) > 0.2 * len(bekannt):
+            print(f"Katalog: {len(fehlt)} von {len(bekannt)} Dateien fehlen – Freigabe nicht eingehängt? "
+                  f"Es wird nichts gelöscht.", flush=True)
+        elif fehlt:
+            with self._con() as con:
                 con.executemany("DELETE FROM dateien WHERE pfad = ?", [(p,) for p in fehlt])
-            neu = [(p, g, m) for p, (g, m) in platte.items() if p not in bekannt]
-            con.executemany("INSERT INTO dateien (pfad, groesse, mtime) VALUES (?,?,?)", neu)
-            geaendert = [(g, m, p) for p, (g, m) in platte.items() if p in bekannt and bekannt[p] != (g, m)]
-            con.executemany("UPDATE dateien SET groesse=?, mtime=?, kennung=NULL, fehler=NULL WHERE pfad=?",
-                            geaendert)
-        if neu or geaendert or fehlt:
             self.geaendert = time.time()
-        print(f"Katalog: {len(platte)} Dateien, {len(neu)} neu, {len(geaendert)} geändert, "
+        print(f"Katalog: {len(platte)} Dateien, {zahl_neu} neu, {zahl_geaendert} geändert, "
               f"{len(fehlt)} verschwunden", flush=True)
 
     def _naechste(self, con, n=48) -> list[tuple]:
@@ -244,8 +268,9 @@ class Katalog:
         return con.execute("SELECT id, pfad, groesse, mtime FROM dateien WHERE kennung IS NULL AND fehler IS NULL "
                            "ORDER BY pfad LIMIT ?", (n,)).fetchall()
 
-    def _lesen(self):
-        self.stand["phase"] = "liest Dateien"
+    def _lesen(self, zwischendurch: bool = False):
+        if not zwischendurch:
+            self.stand["phase"] = "liest Dateien"
         con = self._con()
         try:
             self.stand["offen"] = con.execute(

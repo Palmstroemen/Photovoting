@@ -240,7 +240,7 @@ class Steuerung:
 
     def _starten(self, ordner: Path):
         self.port = None
-        alter = os.environ.pop("PV_NEUSTART_PORT", "")
+        alter = os.environ.pop("PV_NEUSTART_PORT", "") or "8080"   # 8080 ist evtl. noch kurz vom Vorgänger belegt
         if alter.isdigit():                 # nach Ordnerwechsel: denselben Port wieder nehmen, sobald der alte frei ist
             import time
             for _ in range(50):

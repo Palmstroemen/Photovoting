@@ -13,6 +13,8 @@
   "allg.zitat": "„{text}“",
   "start.text": "Scannen und mitmachen – wer zuerst kommt, wählt den Ordner.",
   "wahl.waehlt": "👑 {name} wählt aus …",
+  "wahl.lesen": "⏳ Fotos werden eingelesen … {n} gefunden – weitere Ordner erscheinen laufend",
+  "wahl.lesenLeer": "⏳ Fotos werden eingelesen – die ersten Ordner erscheinen gleich …",
   "wahl.alleOrdner": "Alle Ordner",
   "lobby.scannen": "Scannen und mitmachen!",
   "lobby.heute": "Heute schauen wir",

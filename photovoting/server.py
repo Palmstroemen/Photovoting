@@ -1164,6 +1164,15 @@ class Raum:
                     self._zeigen(k)
                     await self.senden()
                     continue
+                if self.modus == "auswahl" and jetzt - getattr(self, "_auswahl_takt", 0) > 8:
+                    # Katalog liest noch: neue Ordner und den Fortschritt laufend an Fernseher und Handys schicken
+                    self._auswahl_takt = jetzt
+                    k = self.bestand.katalog
+                    if k.geaendert > self.bestand.geladen:
+                        await asyncio.get_running_loop().run_in_executor(None, self.bestand.laden, True)
+                        await self.senden()
+                    elif k.stand["phase"] != "fertig":
+                        await self.senden()
                 if self.modus != "show" or self.angehalten_von:
                     continue
                 if self.zoomer:                         # jemand schaut genauer hin: Bild bleibt stehen

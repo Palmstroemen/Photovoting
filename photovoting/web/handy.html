@@ -37,6 +37,8 @@
   #auswahl .kopf button { background: var(--flaeche); border: 0; color: var(--tinte); border-radius: 10px; font-size: 20px;
     width: 44px; height: 44px; flex: none; }
   #auswahl h2 { font-size: 24px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #lese-stand { font-size: 14px; color: #e8b04a; margin: 0 0 8px; }
+  #lese-stand:empty { display: none; }
   #liste { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 8px; }
   .zeile { display: flex; align-items: center; gap: 12px; background: var(--flaeche); border-radius: 14px; padding: 8px; }
   .zeile .bild { width: 64px; height: 64px; border-radius: 10px; background: #2a2a30 center/cover; flex: none; }
@@ -273,6 +275,7 @@
       <div class="reihe"><button class="gross" id="update-ja" data-i18n="update.ja">Ja</button><button class="gross zweit" id="update-nein" data-i18n="update.nein">Nein</button></div>
     </div>
     <div class="kopf"><button id="hoch" aria-label="Zurück" data-i18n-aria-label="auswahl.zurueck">‹</button><h2 id="ordner-name"></h2></div>
+    <div id="lese-stand"></div>
     <button class="gross" id="abspielen"></button>
     <div id="liste"></div>
   </section>
@@ -682,9 +685,16 @@ function auswahl(o) {
   $("hoch").style.visibility = o.eltern === null || o.eltern === undefined ? "hidden" : "visible";
   $("abspielen").textContent = t("auswahl.abspielen", { name: o.pfad ? ordnerTitel(o.name) : t("auswahl.alles"), anzahl: zahl(o.anzahl) });
   $("abspielen").style.display = o.pfad ? "block" : "none";
+  const k = (z && z.katalog) || {};
+  $("lese-stand").textContent = !k.phase || k.phase === "fertig" || String(k.phase).startsWith("Fehler") ? ""
+    : k.gelistet ? t("wahl.lesen", { n: zahl(k.gelistet) }) : t("wahl.lesenLeer");
   const l = $("liste");
-  if (l.dataset.pfad === o.pfad) return;
-  l.dataset.pfad = o.pfad; l.innerHTML = ""; l.scrollTop = 0; letzterFokus = null;
+  const kennung = o.pfad + "|" + o.unterordner.map((u) => u.pfad + ":" + u.anzahl).join(",");
+  if (l.dataset.kennung === kennung) return;
+  const gleicherOrdner = l.dataset.pfad === o.pfad, oben = l.scrollTop;
+  l.dataset.pfad = o.pfad; l.dataset.kennung = kennung; l.innerHTML = ""; letzterFokus = null;
+  l.scrollTop = 0;
+  if (gleicherOrdner) requestAnimationFrame(() => { l.scrollTop = oben; });   // neue Ordner dazu: Position halten
   o.unterordner.forEach((u) => {
     const d = document.createElement("div"); d.className = "zeile";
     d.dataset.pfad = u.pfad;
@@ -1297,7 +1307,7 @@ function spracheMarkieren() {
   sprache = b.dataset.sprache;
   try { localStorage.setItem("sprache", sprache); } catch (e) { /* kein Speicher */ }
   texteAnwenden(); spracheMarkieren();
-  delete $("liste").dataset.pfad;           // Ordnerliste neu beschriften (Wurzel hat pfad "")
+  delete $("liste").dataset.pfad; delete $("liste").dataset.kennung;           // Ordnerliste neu beschriften (Wurzel hat pfad "")
   if (version) versionZeigen();
   if (z) anwenden(z);
 });
