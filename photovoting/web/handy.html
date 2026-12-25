@@ -1133,8 +1133,13 @@ function meldungenZeigen() {
     if (!start || gehalten) return;
     const dx = e.clientX - start.x, dy = e.clientY - start.y;
     if (Math.hypot(dx, dy) > 12) haltenAbbrechen();
+    if (hell && !hell.aktiv) {                    // Richtung erst nach 12 px festlegen
+      if (Math.hypot(dx, dy) < 12) return;
+      if (Math.abs(dy) > Math.abs(dx)) hell = null;   // hauptsächlich senkrecht: Abstimmen, nicht Helligkeit
+      else hell.aktiv = true;
+    }
+    if (hell && hell.aktiv && Math.abs(dy) > 1.5 * Math.abs(dx) && Math.abs(dy) > 60) hellZurueck();   // doch nach oben/unten gezogen
     if (hell) {                                   // Spielleiter: unten Mitte waagrecht wischen = heller/dunkler
-      if (Math.abs(dx) < 12) return;
       hell.g = Math.max(0.3, Math.min(3, hell.g0 * Math.pow(2, dx / hell.breite * 2)));
       document.querySelectorAll("#gamma feFuncR, #gamma feFuncG, #gamma feFuncB")
         .forEach((f) => f.setAttribute("exponent", String(hell.g0 / hell.g)));
@@ -1148,13 +1153,21 @@ function meldungenZeigen() {
     k.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx / 18}deg)`;
     stempel(dx, dy);
   });
+  function hellZurueck() {                      // Helligkeitsvorschau verwerfen, Wisch zählt als Stimme
+    if (!hell) return;
+    document.querySelectorAll("#gamma feFuncR, #gamma feFuncG, #gamma feFuncB").forEach((f) => f.setAttribute("exponent", "1"));
+    $("hell-anzeige").style.display = "none";
+    if (hell.gesendet) senden({ typ: "helligkeit_vorschau", gamma: hell.g0 });
+    hell = null;
+  }
   const los = (e) => {
     if (zoomGriff(e, "up")) return;
     if (!start) return;
     haltenAbbrechen();
     const dx = e.clientX - start.x, dy = e.clientY - start.y;
     const tippStart = start.t;
-    if (hell && Math.abs(dx) >= 12) {
+    if (hell && Math.abs(dy) > 1.5 * Math.abs(dx) && Math.abs(dy) > 60) hellZurueck();
+    if (hell && hell.aktiv && Math.abs(dx) >= 12) {
       senden({ typ: "helligkeit", gamma: hell.g });
       setTimeout(() => { $("hell-anzeige").style.display = "none"; }, 700);
       hell = null; start = null; haltenAbbrechen(); return;
