@@ -309,7 +309,7 @@
     <div id="info"></div>
     <div id="buehne">
       <div id="karte">
-        <div class="stempel st-ja" data-i18n="show.stempelJa">SCHÖN</div><div class="stempel st-nein" data-i18n="show.stempelNein">NAJA</div><div class="stempel st-herz" data-i18n="show.stempelHerz">❤ LIEBLING</div><div class="stempel st-weg" data-i18n="show.stempelWeg">🗑 AUSSORTIEREN</div>
+        <div class="stempel st-ja" data-i18n="show.stempelJa">❤ SCHÖN</div><div class="stempel st-nein" data-i18n="show.stempelNein">NAJA</div><div class="stempel st-herz" data-i18n="show.stempelHerz">❤❤❤ LIEBLING</div><div class="stempel st-weg" data-i18n="show.stempelWeg">🗑 AUSSORTIEREN</div>
         <div class="video" id="video-marke" style="display:none" data-i18n="show.video">▶ Video</div>
         <div class="pfeil links">‹</div><div class="pfeil rechts">›</div>
         <div class="mark">🔧<span class="wort" data-i18n="show.markiert">zu bearbeiten</span></div>
@@ -542,7 +542,7 @@ function texteAnwenden() {
 let ws, z = null, ich = { kennung: localStorage.getItem("kennung"), name: localStorage.getItem("name") };
 let blaettern = null;           // Ordner, den dieses Handy gerade ansieht
 let angemeldet = false, letztesBild = null;
-const SYMBOL = { 2: "❤️", 1: "👍", "-1": "😕", "-2": "🗑" };
+const SYMBOL = { 2: "❤️❤️❤️", 1: "❤️", "-1": "😕", "-2": "🗑" };
 
 function verbinden() {
   ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
