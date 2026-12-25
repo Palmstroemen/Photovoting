@@ -1,0 +1,24 @@
+{
+  "datum": "2026-12-25",
+  "neu": {
+    "de": [
+      "Ordner erscheinen schon während des Einlesens, neueste zuerst – man kann sofort einen Ordner wählen und muss nicht warten, bis alles eingelesen ist.",
+      "Laptop-Fassung: Der Fotoordner lässt sich nachträglich ändern (Ebene höher, Abbrechen).",
+      "Eigene Zeit für Zwischenspiele („Wann war das?“, Serien-Duell) in den Einstellungen; Standard für den Bildwechsel jetzt 12 Sekunden.",
+      "Gleiche Symbole auf Handy und Fernseher: Rechtswisch ❤, Raufwisch ❤❤❤, Linkswisch 😕.",
+      "Namen am Fernseher über die ganze Breite verteilt, grüne Häkchen, kein „Aufgedeckt!“-Schriftzug mehr.",
+      "Quizbild wird vorab geladen und erscheint sofort.",
+      "Spielleiter: Ein Wisch nach oben, der in der Helligkeitszone beginnt, zählt als Stimme."
+    ],
+    "en": [
+      "Folders appear while they are being read, newest first – you can pick one right away instead of waiting.",
+      "Laptop version: the photo folder can be changed later (one level up, cancel).",
+      "Separate time for mini-games (\"When was this?\", series duel) in the settings; default photo time is now 12 seconds.",
+      "Same symbols on phone and TV: swipe right ❤, swipe up ❤❤❤, swipe left 😕.",
+      "Names on the TV spread across the full width, green check marks, no more \"Revealed!\" banner.",
+      "The quiz photo is preloaded and appears immediately.",
+      "Game leader: a swipe up that starts in the brightness zone now counts as a vote."
+    ]
+  },
+  "tickets": {}
+}
