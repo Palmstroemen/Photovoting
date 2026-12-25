@@ -48,7 +48,7 @@
   "show.notizAendern": "✏️  Edit note",
   "show.beenden": "■  End",
   "show.beendenFrage": "End the slideshow? Next time it continues from here.",
-  "show.aufgedecktListe": "Revealed! {liste}",
+  "show.aufgedecktListe": "{liste}",
   "show.verdeckt": "🤫 Hidden – revealed once everyone has voted",
   "show.angehaltenVon": "⏸ Paused by {name} – hold to resume",
   "show.anfang": "⏮ Start",
@@ -249,5 +249,7 @@
   "ende.markiertOhneNotiz": "no note",
   "ende.markiertAus": "no longer marked",
   "ende.markiertAufheben": "Unmark",
-  "ende.markiertWieder": "Mark again"
+  "ende.markiertWieder": "Mark again",
+  "einst.spielzeit": "Time for mini-games",
+  "einst.spielzeitText": "For “When was this?” and the series duel. Moves on earlier once everyone is done."
 }

@@ -627,7 +627,8 @@ class Raum:
         medien.drehung.update(bewertungen.drehungen())
         medien.gamma.update(bewertungen.helligkeiten())
         e = bewertungen.einstellungen()
-        self.dauer = int(e.get("dauer", 8))
+        self.dauer = int(e.get("dauer", 12))
+        self.spielzeit = max(15, min(120, int(e.get("spielzeit", 30))))   # Zeit für Quiz und Serien-Duell
         self.kenburns = float(e.get("kenburns", 1))
         self.anonym = bool(e.get("anonym", True))
         self.weiterlaufen = bool(e.get("weiterlaufen", True))   # am Ordnerende in den nächsten Ordner
@@ -714,7 +715,7 @@ class Raum:
     def _anzeigedauer(self, k: int) -> float:
         d = self.show[k]
         if d["art"] == "serie":   # Zeit zum Durchblättern; früher weiter, sobald alle „Fertig“ gedrückt haben
-            return max(30, 10 * len(d["mitglieder"])) + (TITEL_EXTRA if d["titel"] else 0)
+            return max(self.spielzeit, 10 * len(d["mitglieder"])) + (TITEL_EXTRA if d["titel"] else 0)
         if d["art"] == "video":   # großzügig, bis der Fernseher meldet, dass das Video wirklich läuft
             return (d["dauer"] or VIDEO_UNBEKANNT) + 90
         return self.dauer + (TITEL_EXTRA if d["titel"] else 0)
@@ -722,6 +723,7 @@ class Raum:
     def zustand(self, fuer: dict) -> dict:
         anwesend, leiter = self._anwesend(), self._leiter()
         z = dict(typ="zustand", version=VERSION, programm=__version__, modus=self.modus, dauer=self.dauer, adresse=self.adresse,
+                 spielzeit=self.spielzeit,
                  kenburns=self.kenburns, anonym=self.anonym, weiterlaufen=self.weiterlaufen,
                  notizen_zeigen=self.notizen_zeigen,
                  katalog=dict(phase=self.bestand.katalog.stand["phase"], gelistet=self.bestand.katalog.stand["gelistet"],
@@ -941,14 +943,16 @@ class Raum:
         """Quiz starten; danach geht es mit Bild Nr. danach weiter. False, wenn es kein passendes Foto gibt."""
         if self.spielmodus != "geschmack" or self.quiz:
             return False
-        it = self.bestand.quiz_item(ausser_ordner=self.show_pfad)
+        it, self.quiz_naechstes = getattr(self, "quiz_naechstes", None), None
+        if not it or it["id"] not in self.bestand.dateien:
+            it = self.bestand.quiz_item(ausser_ordner=self.show_pfad)
         if not it:
             return False
         jahre = [quiz_jahr(self.bestand.dateien[i]) for i in self.bestand.quizbilder]
         self.quiz = dict(item=it, jahr=int(it["jahr"]), von=min(jahre), bis=max(datetime.now().year, max(jahre)),
                          antworten={}, plus={}, aufgedeckt=False, danach=danach, letzte=0.0)
         self.seit_quiz = 0
-        self.frist = time.monotonic() + QUIZ_ZEIT
+        self.frist = time.monotonic() + self.spielzeit
         self.angehalten_von = None
         self.medien.vorbereiten([it["id"]])
         return True
@@ -1003,6 +1007,11 @@ class Raum:
         self.angehalten_von = None
         voraus = self.show[k:k + 6] + [d for d in self.show[k + 6:k + 20] if d["art"] == "video"]
         self.medien.vorbereiten([m["id"] for d in voraus for m in (d.get("mitglieder") or [d])])
+        # Quizbild schon vorab holen: sonst erscheint es am Fernseher erst Sekunden nach der Frage
+        if self.spielmodus == "geschmack" and not self.quiz and not getattr(self, "quiz_naechstes", None):
+            self.quiz_naechstes = self.bestand.quiz_item(ausser_ordner=self.show_pfad)
+            if self.quiz_naechstes:
+                self.medien.vorbereiten([self.quiz_naechstes["id"]])
         try:
             self.bewertungen.merken(self.show_pfad, self.show[k]["sha"], k, len(self.show))
         except sqlite3.Error as e:
@@ -1012,6 +1021,7 @@ class Raum:
         if pfad not in self.bestand.zaehler:
             return
         self.show_pfad, self.modus = pfad, "lobby"
+        self.quiz_naechstes = None                 # neu wählen, nicht aus dem neuen Ordner
         self.bestand.katalog.vorziehen(pfad)      # noch nicht gelesene Dateien dieses Ordners zuerst lesen
         weg = self.bewertungen.aussortierte()
         self.show = self._mit_serien([d for d in self.bestand.show(pfad) if d["sha"] not in weg])
@@ -1506,6 +1516,8 @@ class Raum:
                     self.frist += neu - self.dauer
                     self.rest = max(0.0, self.rest + neu - self.dauer)
                 self.dauer = neu
+            if "spielzeit" in m:
+                self.spielzeit = max(15, min(120, int(m["spielzeit"])))
             if "kenburns" in m and float(m["kenburns"]) in self.KENBURNS:
                 self.kenburns = float(m["kenburns"])
             if "anonym" in m:
@@ -1520,7 +1532,7 @@ class Raum:
                 self.serie_ohne_herz = m["serie_ohne_herz"]
             if m.get("sprache_tv") in SPRACHEN:
                 self.sprache_tv = m["sprache_tv"]
-            self.bewertungen.einstellen(dict(dauer=self.dauer, kenburns=self.kenburns, anonym=self.anonym,
+            self.bewertungen.einstellen(dict(dauer=self.dauer, spielzeit=self.spielzeit, kenburns=self.kenburns, anonym=self.anonym,
                                              weiterlaufen=self.weiterlaufen, notizen_zeigen=self.notizen_zeigen,
                                              quiz_alle=self.quiz_alle, serie_ohne_herz=self.serie_ohne_herz,
                                              sprache_tv=self.sprache_tv))

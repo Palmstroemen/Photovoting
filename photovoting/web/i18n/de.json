@@ -48,7 +48,7 @@
   "show.notizAendern": "✏️  Notiz ändern",
   "show.beenden": "■  Beenden",
   "show.beendenFrage": "Diaschau beenden? Beim nächsten Mal geht es an dieser Stelle weiter.",
-  "show.aufgedecktListe": "Aufgedeckt! {liste}",
+  "show.aufgedecktListe": "{liste}",
   "show.verdeckt": "🤫 Verdeckt – aufgedeckt wird, wenn alle gestimmt haben",
   "show.angehaltenVon": "⏸ Angehalten von {name} – halten zum Weiterlaufen",
   "show.anfang": "⏮ Anfang",
@@ -249,5 +249,7 @@
   "ende.markiertOhneNotiz": "ohne Notiz",
   "ende.markiertAus": "nicht mehr markiert",
   "ende.markiertAufheben": "Aufheben",
-  "ende.markiertWieder": "Wieder markieren"
+  "ende.markiertWieder": "Wieder markieren",
+  "einst.spielzeit": "Zeit für Zwischenspiele",
+  "einst.spielzeitText": "Für „Wann war das?“ und das Serien-Duell. Früher weiter, sobald alle fertig sind."
 }

@@ -63,7 +63,7 @@
 
   /* ---------- Namensleiste unten ---------- */
   #leiste { position: absolute; left: 0; right: 0; bottom: 0; height: 78px; display: flex; align-items: center;
-    justify-content: center; gap: 14px; padding: 0 130px;
+    justify-content: space-evenly; gap: 40px; padding: 0 130px;
     background: linear-gradient(to top, rgba(0,0,0,.62), rgba(0,0,0,0)); }
   .name { font-size: 24px; padding: 7px 18px; border-radius: 999px; background: rgba(255,255,255,.10);
     color: var(--tinte); transition: background .3s, transform .3s, opacity .3s; white-space: nowrap; }
@@ -71,6 +71,7 @@
   .name.gestimmt { background: rgba(255,255,255,.30); }
   .name.blitz { transform: scale(1.18); background: rgba(255,255,255,.55); }
   .name b { font-weight: 600; margin-left: 10px; }
+  .name .haken { color: #4cd964; font-weight: 800; margin-left: 8px; }
   /* Spielmodus: Punkte fliegen beim Aufdecken über dem Namen auf */
   .plus { position: absolute; font-size: 46px; font-weight: 700; color: #ffd54a; pointer-events: none; z-index: 5;
     text-shadow: 0 3px 18px rgba(0,0,0,.8); white-space: nowrap; }
@@ -451,7 +452,10 @@ function leiste() {
     const gestimmt = z.quiz ? (z.quiz.geantwortet || []).includes(t.name) : t.gestimmt;
     d.className = "name" + (t.da ? "" : " weg") + (gestimmt ? " gestimmt" : "");
     d.dataset.name = t.name;
-    d.textContent = (t.zoomt ? "🔍 " : "") + t.name + (z.spielmodus === "geschmack" && gestimmt && !z.aufdeckung && !(z.quiz && z.quiz.aufgedeckt) ? " ✓" : "");
+    d.textContent = (t.zoomt ? "🔍 " : "") + t.name;
+    if (z.spielmodus === "geschmack" && gestimmt && !z.aufdeckung && !(z.quiz && z.quiz.aufgedeckt)) {
+      const h = document.createElement("span"); h.className = "haken"; h.textContent = "✓"; d.appendChild(h);
+    }
     if (z.spielmodus === "geschmack" && z.modus === "show") { const b = document.createElement("b"); b.textContent = t.punkte || 0; d.appendChild(b); }
     if (t.gestimmt && !vorherGestimmt.has(t.name)) {
       d.classList.add("blitz");
@@ -868,8 +872,7 @@ function aufdecken(liste, schluessel) {
   if (!liste) { $("aufgedeckt").classList.remove("an"); return; }
   if (aufgedecktFuer === schluessel) return;
   aufgedecktFuer = schluessel;
-  $("aufgedeckt").classList.add("an");
-  setTimeout(() => $("aufgedeckt").classList.remove("an"), 1600);
+  // kein „Aufgedeckt!“-Schriftzug mehr: die Symbole über den Namen sprechen für sich
   punkteFliegen(liste.map((a) => ({ name: a.name, wert: a.plus + a.schnell, text: "+" + (a.plus + a.schnell) + (a.schnell ? " ⚡" : "") })));
 }
 

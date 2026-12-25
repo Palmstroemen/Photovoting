@@ -380,6 +380,11 @@
       <small data-i18n="einst.dauerText">Weiter geht es früher, sobald alle bewertet haben.</small>
     </div>
     <div class="feld">
+      <div class="kopf"><span data-i18n="einst.spielzeit">Zeit für Zwischenspiele</span><b id="e-spielzeit-wert"></b></div>
+      <input type="range" id="e-spielzeit" min="15" max="120" step="5">
+      <small data-i18n="einst.spielzeitText">Für „Wann war das?“ und das Serien-Duell. Früher weiter, sobald alle fertig sind.</small>
+    </div>
+    <div class="feld">
       <div class="kopf"><span data-i18n="einst.kenburns">Ken-Burns-Effekt</span></div>
       <div class="segment" id="e-kenburns">
         <button data-wert="0" data-i18n="einst.aus">Aus</button><button data-wert="0.5" data-i18n="einst.sanft">Sanft</button>
@@ -537,7 +542,7 @@ function texteAnwenden() {
 let ws, z = null, ich = { kennung: localStorage.getItem("kennung"), name: localStorage.getItem("name") };
 let blaettern = null;           // Ordner, den dieses Handy gerade ansieht
 let angemeldet = false, letztesBild = null;
-const SYMBOL = { 2: "❤️", 1: "👍", "-1": "👎", "-2": "🗑" };
+const SYMBOL = { 2: "❤️", 1: "👍", "-1": "😕", "-2": "🗑" };
 
 function verbinden() {
   ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
@@ -935,6 +940,7 @@ $("beenden").onclick = () => { if (confirm(t("show.beendenFrage"))) senden({ typ
 // ---------- Einstellungen (nur Spielleiter) ----------
 let einstOffen = false;
 function einstellungenZeigen() {
+  if (document.activeElement !== $("e-spielzeit") && z.spielzeit) { $("e-spielzeit").value = z.spielzeit; $("e-spielzeit-wert").textContent = z.spielzeit + " s"; }
   if (document.activeElement !== $("e-dauer")) { $("e-dauer").value = z.dauer; $("e-dauer-wert").textContent = z.dauer + " s"; }
   [...$("e-kenburns").children].forEach((b) => b.classList.toggle("an", +b.dataset.wert === z.kenburns));
   [...$("e-quiz").children].forEach((b) => b.classList.toggle("an", +b.dataset.wert === z.quiz_alle));
@@ -948,6 +954,8 @@ function einstellungenZeigen() {
 }
 $("einst-knopf").onclick = () => { einstOffen = true; if (z) anwenden(z); };
 $("e-zurueck").onclick = () => { einstOffen = false; if (z) anwenden(z); };
+$("e-spielzeit").oninput = (e) => { $("e-spielzeit-wert").textContent = e.target.value + " s"; };
+$("e-spielzeit").onchange = (e) => senden({ typ: "einstellungen", spielzeit: +e.target.value });
 $("e-dauer").oninput = (e) => { $("e-dauer-wert").textContent = e.target.value + " s"; };
 $("e-dauer").onchange = (e) => senden({ typ: "einstellungen", dauer: +e.target.value });
 [...$("e-kenburns").children].forEach((b) => b.onclick = () => senden({ typ: "einstellungen", kenburns: +b.dataset.wert }));
