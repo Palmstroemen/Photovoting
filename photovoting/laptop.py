@@ -136,6 +136,8 @@ def datenordner() -> Path:
 def freier_port(start=8080, ende=8099) -> int | None:
     for p in range(start, ende + 1):
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            if sys.platform != "win32":     # wie der Server selbst: alte Verbindungen (TIME_WAIT) blockieren nicht
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             try:
                 s.bind(("0.0.0.0", p))
                 return p

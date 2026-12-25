@@ -246,24 +246,38 @@ class Bestand:
                     self.titelbild[p] = [s for s in self.titelbild[p] if s != sha]
 
     def ansicht(self, pfad: str) -> dict:
-        """Unterordner eines Ordners für den Ordner-Browser."""
+        """Unterordner eines Ordners für den Ordner-Browser. Solange der Katalog noch auflistet, erscheinen auch
+        Ordner, deren Fotos noch nicht gelesen sind (ohne Vorschau, mit der bisher gefundenen Anzahl)."""
         self.laden()
-        wurzeln = [w for w in self.wurzeln if self.zaehler.get(w, 0) > 0]
-        if pfad not in self.zaehler:
+        gelistet = dict(self.katalog.ordner_zahl)
+        offen = set(self.katalog.ordner_offen)
+
+        def anzahl(p):
+            return max(self.zaehler.get(p, 0), gelistet.get(p, 0))
+
+        def sichtbar(p):
+            if p.endswith("/" + REST) or f"/{REST}/" in p:     # Aussortiertes bleibt im Browser verborgen
+                return False
+            return anzahl(p) > 0 or p in offen
+
+        alle = {p for p, n in self.zaehler.items() if n > 0} | {p for p in gelistet if sichtbar(p)}
+        wurzeln = [w for w in self.wurzeln if w in alle]
+        if pfad not in alle:
             pfad = wurzeln[0] if len(wurzeln) == 1 else ""
         if not pfad:
             kinder, eltern = wurzeln, None
         else:
-            kinder = sorted({p for p, n in self.zaehler.items() if n > 0 and p.startswith(pfad + "/")
-                             and "/" not in p[len(pfad) + 1:]},
+            kinder = sorted({p for p in alle if p.startswith(pfad + "/") and "/" not in p[len(pfad) + 1:]},
                             key=str.lower)
             if pfad in wurzeln:
                 eltern = "" if len(wurzeln) > 1 else None
             else:
                 eltern = pfad.rsplit("/", 1)[0]
         return dict(pfad=pfad, name=pfad.rsplit("/", 1)[-1] if pfad else "Alle Ordner", eltern=eltern,
-                    anzahl=self.zaehler.get(pfad, sum(self.zaehler[w] for w in wurzeln)),
-                    unterordner=[dict(pfad=k, name=k.rsplit("/", 1)[-1], anzahl=self.zaehler[k],
+                    anzahl=anzahl(pfad) if pfad else sum(anzahl(w) for w in wurzeln),
+                    waehlbar=self.zaehler.get(pfad, 0) > 0 if pfad else bool(wurzeln),
+                    unterordner=[dict(pfad=k, name=k.rsplit("/", 1)[-1], anzahl=anzahl(k),
+                                      waehlbar=self.zaehler.get(k, 0) > 0,
                                       mosaik=self.titelbild.get(k, [])) for k in kinder])
 
     def show(self, pfad: str) -> list[dict]:
@@ -1164,7 +1178,7 @@ class Raum:
                     self._zeigen(k)
                     await self.senden()
                     continue
-                if self.modus == "auswahl" and jetzt - getattr(self, "_auswahl_takt", 0) > 8:
+                if self.modus == "auswahl" and jetzt - getattr(self, "_auswahl_takt", 0) > 6:
                     # Katalog liest noch: neue Ordner und den Fortschritt laufend an Fernseher und Handys schicken
                     self._auswahl_takt = jetzt
                     k = self.bestand.katalog
@@ -1337,6 +1351,8 @@ class Raum:
                 self.teilnehmer.append(dict(kennung=kennung, name=name))
         elif typ == "ordner" and self.modus == "auswahl":
             self.ordner, self.fokus = str(m.get("pfad", "")), None
+            self.bestand.katalog.vorziehen(self.ordner)   # diesen Ordner zuerst auflisten und lesen
+            self._auswahl_takt = time.monotonic() - 5    # in ~3 s neu laden und schicken
         elif typ == "fokus" and self.modus == "auswahl":
             self.fokus = m.get("pfad")
         elif typ == "waehlen" and self.modus == "auswahl":

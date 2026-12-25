@@ -147,8 +147,12 @@ class Katalog:
         self.quellen, self.wurzeln = quellen, wurzeln
         self.ffprobe = ffprobe or programme.ffprobe()        # None: Videos über ffmpeg lesen (Laptop-Fassung)
         self.ffmpeg = programme.ffmpeg()
-        self._vorrang: list[str] = []
+        self._vorrang: list[str] = []         # zuerst lesen (Ordnerpfade, relativ wie in der Datenbank)
+        self._vorrang_liste: list[str] = []   # zuerst auflisten
+        self.ordner_zahl: dict[str, int] = {}  # beim Auflisten gefundene Fotos/Videos je Ordner (samt Unterordnern)
+        self.ordner_offen: set[str] = set()     # schon entdeckt, Inhalt noch nicht aufgelistet
         self._wecker = threading.Event()
+        self._lese_wecker = threading.Event()
         self.stand = dict(phase="startet", gelistet=0, offen=0, gelesen=0, fehler=0, zuletzt=None)
         self.geaendert = 0.0          # Zeitpunkt der letzten Änderung (für den Server: neu laden)
         from concurrent.futures import ThreadPoolExecutor
@@ -163,18 +167,40 @@ class Katalog:
     # -- von außen
     def vorziehen(self, ordner: str):
         """Diesen Ordner (samt Unterordnern) als Nächstes lesen, z. B. weil er gleich gezeigt wird."""
+        if not ordner:
+            return
         self._vorrang.insert(0, ordner)
+        self._vorrang_liste.insert(0, ordner)
         self._wecker.set()
+        self._lese_wecker.set()
 
     def starten(self, pause_minuten: float = 30):
         threading.Thread(target=self._schleife, args=(pause_minuten,), daemon=True, name="katalog").start()
 
     # -- Ablauf
+    def _leser(self):
+        """Liest laufend, was das Auflisten einträgt – parallel, damit der Ordnerbaum nicht auf das Lesen wartet."""
+        while True:
+            self._lese_wecker.wait(5)
+            self._lese_wecker.clear()
+            try:
+                self._lesen(zwischendurch=True)
+            except Exception as e:
+                print("Katalog (Lesen):", e, flush=True)
+
+    def _offen(self) -> int:
+        with self._con() as con:
+            return con.execute("SELECT count(*) FROM dateien WHERE kennung IS NULL AND fehler IS NULL").fetchone()[0]
+
     def _schleife(self, pause_minuten: float):
+        threading.Thread(target=self._leser, daemon=True, name="katalog-lesen").start()
         while True:
             try:
                 self._auflisten()
-                self._lesen()
+                self.stand["phase"] = "liest Dateien"
+                self._lese_wecker.set()
+                while self._offen():
+                    time.sleep(2)
                 self.stand["phase"] = "fertig"
             except Exception as e:      # nie sterben; beim nächsten Durchgang neu versuchen
                 self.stand["phase"] = f"Fehler: {e}"
@@ -182,34 +208,64 @@ class Katalog:
             self._wecker.wait(pause_minuten * 60)
             self._wecker.clear()
 
+    def _rel(self, pfad) -> str:
+        return os.path.relpath(pfad, self.quellen).replace(os.sep, "/")
+
+    def _naechster_ordner(self, schlange):
+        """Breite zuerst (Eltern vor Kindern); ein gerade geöffneter Ordner springt vor."""
+        while self._vorrang_liste:
+            v = self._vorrang_liste[0]
+            for i, (rel, _) in enumerate(schlange):
+                if rel == v or rel.startswith(v + "/"):
+                    eintrag = schlange[i]
+                    del schlange[i]
+                    return eintrag
+            self._vorrang_liste.pop(0)          # nichts mehr offen darunter
+        return schlange.popleft()
+
     def _dateien_auf_platte(self):
+        from collections import deque
+        self.ordner_zahl, self.ordner_offen = {}, set()
+        schlange = deque()
         for w in self.wurzeln:
-            stapel = [self.quellen / w]
-            while stapel:
-                ordner = stapel.pop()
+            schlange.append((w, self.quellen / w))
+            self.ordner_offen.add(w)
+        while schlange:
+            rel, ordner = self._naechster_ordner(schlange)
+            try:
+                eintraege = list(os.scandir(ordner))
+            except OSError:
+                eintraege = []
+            unterordner = []
+            for e in eintraege:
+                name = e.name
+                if name.startswith(".") or name.lower() in AUSLASSEN:
+                    continue
                 try:
-                    eintraege = list(os.scandir(ordner))
+                    if e.is_dir(follow_symlinks=False):
+                        if not name.startswith(("#", "@", "$")):
+                            unterordner.append(e)
+                        continue
+                    endung = os.path.splitext(name)[1].lower()
+                    if endung not in BILD and endung not in VIDEO:
+                        continue
+                    st = e.stat(follow_symlinks=False)
                 except OSError:
                     continue
-                unterordner = []
-                for e in eintraege:
-                    name = e.name
-                    if name.startswith(".") or name.lower() in AUSLASSEN:
-                        continue
-                    try:
-                        if e.is_dir(follow_symlinks=False):
-                            unterordner.append(Path(e.path))
-                            continue
-                        endung = os.path.splitext(name)[1].lower()
-                        if endung not in BILD and endung not in VIDEO:
-                            continue
-                        st = e.stat(follow_symlinks=False)
-                    except OSError:
-                        continue
-                    yield os.path.relpath(e.path, self.quellen).replace(os.sep, "/"), st.st_size, st.st_mtime
-                # zuletzt auf den Stapel = zuerst dran: Jahres-/Datumsordner absteigend (2026 vor 2025 …),
-                # danach Themenordner wie „Natur“
-                stapel.extend(sorted(unterordner, key=lambda q: (q.name[:1].isdigit(), q.name.lower())))
+                teile = [] if "~ Rest" in rel.split("/") else rel.split("/")   # Aussortiertes zählt nicht mit
+                for k in range(1, len(teile) + 1):
+                    p = "/".join(teile[:k])
+                    self.ordner_zahl[p] = self.ordner_zahl.get(p, 0) + 1
+                yield f"{rel}/{name}", st.st_size, st.st_mtime
+            # Jahres-/Datumsordner absteigend (2026 vor 2025 …), danach Themenordner wie „Natur“ alphabetisch
+            datum = sorted((u for u in unterordner if u.name[:1].isdigit()), key=lambda u: u.name.lower(), reverse=True)
+            andere = sorted((u for u in unterordner if not u.name[:1].isdigit()), key=lambda u: u.name.lower())
+            for u in datum + andere:
+                r = f"{rel}/{u.name}"
+                self.ordner_offen.add(r)
+                self.ordner_zahl.setdefault(r, 0)
+                schlange.append((r, Path(u.path)))
+            self.ordner_offen.discard(rel)
 
     def _auflisten(self):
         """Ordner durchgehen und laufend eintragen: alle paar Sekunden die neuen Dateien in den Katalog schreiben und
@@ -232,7 +288,7 @@ class Katalog:
                 zahl_neu += len(neu)
                 zahl_geaendert += len(geaendert)
                 neu, geaendert = [], []
-                self._lesen(zwischendurch=True)
+                self._lese_wecker.set()
             zeit = time.monotonic()
 
         for pfad, groesse, mtime in self._dateien_auf_platte():

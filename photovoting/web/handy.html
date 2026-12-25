@@ -684,13 +684,17 @@ function auswahl(o) {
   $("ordner-name").textContent = o.pfad ? ordnerTitel(o.name) : t("wahl.alleOrdner");
   $("hoch").style.visibility = o.eltern === null || o.eltern === undefined ? "hidden" : "visible";
   $("abspielen").textContent = t("auswahl.abspielen", { name: o.pfad ? ordnerTitel(o.name) : t("auswahl.alles"), anzahl: zahl(o.anzahl) });
-  $("abspielen").style.display = o.pfad ? "block" : "none";
+  $("abspielen").style.display = o.pfad && o.waehlbar !== false ? "block" : "none";
   const k = (z && z.katalog) || {};
   $("lese-stand").textContent = !k.phase || k.phase === "fertig" || String(k.phase).startsWith("Fehler") ? ""
     : k.gelistet ? t("wahl.lesen", { n: zahl(k.gelistet) }) : t("wahl.lesenLeer");
   const l = $("liste");
-  const kennung = o.pfad + "|" + o.unterordner.map((u) => u.pfad + ":" + u.anzahl).join(",");
-  if (l.dataset.kennung === kennung) return;
+  const kennung = o.pfad + "|" + o.unterordner.map((u) => u.pfad + ":" + (u.waehlbar !== false) + ":" + u.mosaik.join("")).join(",");
+  if (l.dataset.kennung === kennung) {          // nur die Zahlen sind gewachsen: in der Zeile nachtragen
+    o.unterordner.forEach((u, i) => { const sp = l.children[i] && l.children[i].querySelector("span");
+      if (sp) sp.textContent = t("allg.fotosVideos", { n: u.anzahl, anzahl: zahl(u.anzahl) }); });
+    return;
+  }
   const gleicherOrdner = l.dataset.pfad === o.pfad, oben = l.scrollTop;
   l.dataset.pfad = o.pfad; l.dataset.kennung = kennung; l.innerHTML = ""; letzterFokus = null;
   l.scrollTop = 0;
@@ -700,6 +704,7 @@ function auswahl(o) {
     d.dataset.pfad = u.pfad;
     d.innerHTML = '<div class="mos"></div><div class="text"><b></b><span></span></div><button class="play">▶</button>';
     d.querySelector(".play").setAttribute("aria-label", t("auswahl.play"));
+    if (u.waehlbar === false) d.querySelector(".play").style.visibility = "hidden";   // wird noch eingelesen
     const mos = d.querySelector(".mos");
     if (u.mosaik.length < 4) mos.classList.add("eins");
     (u.mosaik.length < 4 ? u.mosaik.slice(0, 1) : u.mosaik).forEach((sha) => {

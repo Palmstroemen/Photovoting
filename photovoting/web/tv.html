@@ -498,7 +498,11 @@ function auswahl(o, fokus) {
   $("wahl-pfad").textContent = o.pfad ? o.pfad.split("/").slice(1, -1).join("  ›  ") : "";
   $("wahl-stand").textContent = lesenText();
   const band = $("band");
-  const kennung = o.pfad + "|" + o.unterordner.map((u) => u.pfad + ":" + u.anzahl).join(",");
+  const kennung = o.pfad + "|" + o.unterordner.map((u) => u.pfad + ":" + u.mosaik.join("")).join(",");
+  if (bandPfad === kennung) {                   // nur die Zahlen sind gewachsen
+    o.unterordner.forEach((u, i) => { const c = band.children[i] && band.children[i].querySelector(".zahl");
+      if (c) c.textContent = t("allg.fotosVideos", { n: u.anzahl, anzahl: zahl(u.anzahl) }); });
+  }
   if (bandPfad !== kennung) {
     bandPfad = kennung;
     band.innerHTML = "";
