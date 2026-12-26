@@ -59,7 +59,7 @@ QUIZ_ALLE = (0, 5, 10, 20)
 SERIE_SEK = 10                 # Serien-Duell: Fotos (auch verschiedener Geräte), höchstens so viele Sekunden auseinander
 SERIE_MAX = 6                  # höchstens so viele Bilder je Serie nebeneinander (längere werden geteilt)
 SERIE_ERGEBNIS = 7             # so lange steht das Ergebnis einer Serie
-SERIE_OHNE_HERZ = ("fragen", "behalten", "rest", "papierkorb")   # was mit Serienbildern ohne Herz passiert
+SERIE_OHNE_HERZ = ("fragen", "behalten", "vorschlagen")   # Serienbilder ohne Herz: entscheiden erst in der Nachlese
 FOTOGRAF_MIN = 5
 SPRACHEN = ("de", "en")        # Sprachdateien in web/i18n/<sprache>.json
 ZOOM_MAX = 60                  # so lange hält ein Zoom am Handy das Bild höchstens an               # „Bester Fotograf“: eine Quelle zählt erst ab so vielen gezeigten Bildern     # automatisches Quiz alle N Bilder (0 = aus)
@@ -679,7 +679,9 @@ class Raum:
         self.quizpunkte: dict[str, int] = {}        # kennung -> Punkte aus Quizfragen, für „Zeitreisender“
         self.gezeigt_quelle: dict[str, str] = {}    # sha -> Quelle aller an diesem Abend gezeigten Bilder
         self.serien_an = True                       # Serien-Duell: kommt immer bei jeder erkannten Serie
-        self.serie_ohne_herz = e.get("serie_ohne_herz") if e.get("serie_ohne_herz") in SERIE_OHNE_HERZ else "fragen"
+        ohne = {"rest": "vorschlagen", "papierkorb": "vorschlagen"}.get(e.get("serie_ohne_herz"), e.get("serie_ohne_herz"))
+        self.serie_ohne_herz = ohne if ohne in SERIE_OHNE_HERZ else "fragen"
+        self.duell_wuensche: dict[str, dict] = {}   # sha -> Löschwünsche aus Serien-Duellen dieses Abends
         self.serie: dict | None = None              # laufendes Serien-Duell (aktueller Show-Eintrag ist eine Serie)
         self.serien_ergebnis: dict[int, dict] = {}  # Position -> ausgewertete Serie (beim Zurückblättern)
         self.serien_herzen: dict[str, int] = {}     # sha -> Herzen aus Serien-Duellen, für „Bester Fotograf“
@@ -897,9 +899,9 @@ class Raum:
         return z
 
     def _serie_auswerten(self):
-        """Einstimmig schlecht -> aussortieren; meiste Herzen -> Krone; ohne Herz -> je nach Einstellung
-        behalten, nach ~ Rest oder der Spielleiter entscheidet. Ohne ein einziges Herz bleibt alles (außer einstimmig
-        schlechten Bildern)."""
+        """Meiste Herzen -> Krone. Während der Show wird nichts aussortiert: „weg“ ist ein Löschwunsch der Person,
+        Bilder ohne Herz bekommen je nach Einstellung einen Löschwunsch, bleiben, oder der Spielleiter entscheidet.
+        Entschieden wird in der Nachlese. Ohne ein einziges Herz gibt es keine Bilder „ohne Herz“."""
         sr = self.serie
         if not sr or sr["phase"] != "wahl":
             return
@@ -911,16 +913,14 @@ class Raum:
         krone = max(herzen, key=lambda s: herzen[s]) if max(herzen.values(), default=0) > 0 else None
         ohne = [m["sha"] for m in mitglieder if krone and not herzen[m["sha"]] and m["sha"] not in weg]
         for m in mitglieder:
-            if m["sha"] in weg:
-                self._aussortieren(m, "Serien-Duell")
             self.serien_herzen[m["sha"]] = herzen[m["sha"]]
         entscheidung = None
         if ohne:
             entscheidung = self.serie_ohne_herz if self.serie_ohne_herz != "fragen" else None
-            if entscheidung in ("rest", "papierkorb"):
+            if entscheidung == "vorschlagen":
                 for m in mitglieder:
                     if m["sha"] in ohne:
-                        self._aussortieren(m, "Serien-Duell", entscheidung)
+                        self._duell_wunsch(m, "Serien-Duell", True)
         sr["ergebnis"] = dict(krone=krone, weg=weg, ohne_herz=ohne, entscheidung=entscheidung,
                               offen=bool(ohne) and entscheidung is None)
         sr["phase"] = "ergebnis"
@@ -944,19 +944,27 @@ class Raum:
 
     def _serie_entscheiden(self, wahl: str, person: str):
         sr = self.serie
-        if not sr or sr["phase"] != "ergebnis" or not sr["ergebnis"]["offen"] or wahl not in ("behalten", "rest",
-                                                                                              "papierkorb"):
+        if not sr or sr["phase"] != "ergebnis" or not sr["ergebnis"]["offen"] or wahl not in ("behalten", "vorschlagen"):
             return
-        if wahl in ("rest", "papierkorb"):
+        if wahl == "vorschlagen":
             for m in self.show[sr["k"]]["mitglieder"]:
                 if m["sha"] in sr["ergebnis"]["ohne_herz"]:
-                    self._aussortieren(m, person, wahl)
+                    self._duell_wunsch(m, person, True)
         sr["ergebnis"].update(entscheidung=wahl, offen=False)
         self.frist = time.monotonic() + 3
 
-    def _aussortieren(self, d: dict, person: str, ziel: str = "rest"):
-        self.bewertungen.aussortieren(d["sha"], person, self.bestand.dateien[d["id"]]["pfad"], ziel)
-        self.bestand.weg_aendern(d["sha"], True)
+    def _duell_wunsch(self, d: dict, person: str, an: bool):
+        """Löschwunsch aus dem Serien-Duell: gespeichert als Stimme −2 wie ein Wisch nach unten, für die Nachlese
+        und die Zusammenfassung am Ende der Show."""
+        w = self.duell_wuensche.setdefault(d["sha"], dict(d=d, wer=[]))
+        if an and person not in w["wer"]:
+            w["wer"].append(person)
+            self.bewertungen.setzen(d["sha"], person, -2, self.bestand.dateien[d["id"]]["pfad"])
+        elif not an and person in w["wer"]:
+            w["wer"].remove(person)
+            self.bewertungen.setzen(d["sha"], person, 0, self.bestand.dateien[d["id"]]["pfad"])
+        if not w["wer"]:
+            del self.duell_wuensche[d["sha"]]
 
     # -- Quiz „Wann war das?“: ein Foto aus einer ganz anderen Zeit des Archivs, alle schätzen das Jahr
     def _quiz_zustand(self) -> dict | None:
@@ -1120,6 +1128,12 @@ class Raum:
                 continue
             gesehen.add(item["sha"])
             aus.append(dict(sha=item["sha"], id=item["id"], klein=item["klein"], art=item["art"], wer=wer))
+        for sha, w in self.duell_wuensche.items():   # aus Serien-Duellen
+            if sha in gesehen or sha in self.bestand.weg:
+                continue
+            it = self._item_aus(w["d"])
+            gesehen.add(sha)
+            aus.append(dict(sha=sha, id=it["id"], klein=it["klein"], art=it["art"], wer=list(w["wer"])))
         return aus
 
     def _beenden(self, abgebrochen=False):
@@ -1215,7 +1229,7 @@ class Raum:
                     self.quiz, self.quizpunkte, self.seit_quiz = None, {}, 0
                     self.gezeigt_quelle, self.serien_herzen = {}, {}
                     self.abend_alt, self.gezeigt_vorher = [], 0
-                    self.markiert_abend = {}
+                    self.markiert_abend, self.duell_wuensche = {}, {}
                     k = self.start_bei
                     if k:   # beim Fortsetzen den Ordnertitel noch einmal einblenden
                         self.show[k] = dict(self.show[k], titel=self.bestand._titel(self.show[k]["ordner"]))
@@ -1436,8 +1450,10 @@ class Raum:
                     st[sha] = wert
                 else:
                     st.pop(sha, None)
-                self.bewertungen.setzen(sha, self._name(info["kennung"]), wert,
-                                        self.bestand.dateien[mitglieder[sha]["id"]]["pfad"])
+                self._duell_wunsch(mitglieder[sha], self._name(info["kennung"]), wert == -1)
+                if wert != -1:   # „weg“ speichert _duell_wunsch als Löschwunsch (−2)
+                    self.bewertungen.setzen(sha, self._name(info["kennung"]), wert,
+                                            self.bestand.dateien[mitglieder[sha]["id"]]["pfad"])
                 await self.senden()
             return
         if typ == "serie_fertig" and self.serie and self.serie["phase"] == "wahl" and self._name(info.get("kennung")):

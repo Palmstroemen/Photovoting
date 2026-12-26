@@ -811,7 +811,7 @@ function serieStand(sr, it) {
     kachel.classList.toggle("ohne", ohne && !(e.entscheidung === "behalten"));
     let marke = kachel.querySelector(".marke");
     const text = !e ? "" : e.weg.includes(sha) ? t("serie.markeWeg") : e.krone === sha ? "👑" :
-      ohne ? (e.entscheidung === "rest" ? t("serie.markeRest") : e.entscheidung === "papierkorb" ? t("serie.markeGeloescht") : e.entscheidung === "behalten" ? t("serie.markeBleibt") : "?") : "";
+      ohne ? (e.entscheidung === "vorschlagen" ? t("serie.markeWunsch") : e.entscheidung === "behalten" ? t("serie.markeBleibt") : "?") : "";
     if (text && !marke) { marke = document.createElement("div"); marke.className = "marke"; kachel.querySelector(".rahmen").appendChild(marke); }
     if (marke) { marke.textContent = text; marke.style.display = text ? "block" : "none"; }
   });

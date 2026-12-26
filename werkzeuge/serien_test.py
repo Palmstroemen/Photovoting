@@ -62,7 +62,7 @@ async def main():
     await an(dict(typ="halten")); await asyncio.sleep(0.4)
     await an(dict(typ="beenden")); await asyncio.sleep(1)
     print("Fotograf:", zust["t-bea"]["ende"].get("fotograf"))
-    print("AUSSORTIERT_SHA", m[1])
+    print("LOESCHWUNSCH_SHA", m[1])
     await s.close()
 
 asyncio.run(main())

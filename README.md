@@ -175,19 +175,22 @@ Die Wahl bleibt für das nächste Mal gespeichert.
 - **Handy:** waagrecht durch die Serie wischen; nach oben bzw. „❤ behalten“ = Herz, nach unten bzw. „🗑 weg“ =
   weg (nochmal = zurücknehmen); „✓ Fertig“. Der Spielleiter kann mit „⏭ Auswerten“ früher auswerten.
 - **Ergebnis**, sobald alle fertig sind, nach 10 s je Bild (mindestens 30 s) oder durch den Spielleiter:
-  - Bilder, die **alle** Abstimmenden als „weg“ markiert haben, werden aussortiert (wie Wischen nach unten).
+  - Während der Show wird nichts aussortiert: Jedes „weg“ ist ein **Löschwunsch** dieser Person (gespeichert als
+    Stimme −2, wie ein Wisch nach unten). Was alle als „weg“ markiert haben, zeigt das Ergebnis mit 🗑 an.
   - Das Bild mit den meisten Herzen bekommt die Krone 👑.
   - Bilder **ohne Herz** – nur wenn ein anderes Bild der Serie eines hat – je nach Einstellung „Serien-Duell:
-    Bilder ohne Herz“: behalten, nach „~ Rest“, oder **Fragen** (Standard): Der Spielleiter tippt „behalten“ oder
-    „nach ~ Rest“; ohne Entscheidung nach 60 s bleiben sie.
+    Bilder ohne Herz“: behalten, **Löschwunsch** (eingetragen als „Serien-Duell“), oder **Fragen** (Standard): Der
+    Spielleiter tippt „behalten“ oder „Löschen vorschlagen“ (Wunsch unter seinem Namen); ohne Entscheidung nach 60 s
+    bleiben sie.
   - Herzen werden auch als normale Bewertungen gespeichert und zählen für den „Besten Fotografen“.
-  - **Löschen** (Einstellung „Löschen“ oder Knopf „Ohne Herz: löschen (Papierkorb)“): Die Bilder verschwinden sofort
-    aus der Show und werden beim nächsten Schreibschritt `rest --ausfuehren` über das Netzlaufwerk gelöscht. Das NAS
-    legt sie in seinen Papierkorb (`#recycle`, gleicher Pfad), dort sind sie wiederherstellbar, bis er geleert wird.
-    Vorher prüft der Schritt mit einer kleinen Probedatei, dass der Papierkorb wirklich greift; sonst wird nicht
-    gelöscht, sondern nach „~ Rest“ verschoben. `rest --rueckgaengig PROTOKOLL` holt Gelöschtes zurück, soweit das
-    Konto im Papierkorb schreiben darf – sonst in DSM: File Station → photo → #recycle → Wiederherstellen.
-- Test ohne echte Handys: `werkzeuge/serien_test.py`; `werkzeuge/serien_finden.py` zeigt Ordner mit vielen Serien.
+  - Alle Löschwünsche aus Duellen stehen in der Zusammenfassung am Ende und in der Nachlese.
+- **Löschen in der Nachlese:** Die Bilder verschwinden aus künftigen Shows und werden beim nächsten Schreibschritt
+  `rest --ausfuehren` über das Netzlaufwerk gelöscht. Das NAS legt sie in seinen Papierkorb (`#recycle`, gleicher
+  Pfad), dort sind sie wiederherstellbar, bis er geleert wird. Vorher prüft der Schritt mit einer kleinen Probedatei,
+  dass der Papierkorb wirklich greift; sonst wird nicht gelöscht, sondern nach „~ Rest“ verschoben.
+  `rest --rueckgaengig PROTOKOLL` holt Gelöschtes zurück, soweit das Konto im Papierkorb schreiben darf – sonst in
+  DSM: File Station → photo → #recycle → Wiederherstellen.
+- Test ohne echte Handys: `werkzeuge/serien_test.py`, `werkzeuge/serien_wunsch_test.py`; `werkzeuge/serien_finden.py` zeigt Ordner mit vielen Serien.
 
 ## Zoomen am Handy
 

@@ -323,8 +323,7 @@
       <div class="s-knoepfe" id="s-leiter"><button id="s-aufloesen" data-i18n="serie.auswerten">⏭ Auswerten</button><button id="s-einzeln" data-i18n="serie.keinDuell">✕ Kein Duell</button></div>
       <div class="pausen-knoepfe" id="s-entscheidung">
         <button class="gross" data-wahl="behalten" data-i18n="serie.ohneHerzBehalten">Ohne Herz: behalten</button>
-        <button class="gross zweit" data-wahl="rest" data-i18n="serie.ohneHerzRest">Ohne Herz: nach ~ Rest</button>
-        <button class="gross zweit" data-wahl="papierkorb" data-i18n="serie.ohneHerzLoeschen">Ohne Herz: löschen (Papierkorb)</button>
+        <button class="gross zweit" data-wahl="vorschlagen" data-i18n="serie.ohneHerzVorschlagen">Ohne Herz: Löschen vorschlagen</button>
       </div>
     </div>
     <div id="quiz">
@@ -403,9 +402,9 @@
     <div class="feld">
       <div class="kopf"><span data-i18n="einst.serie">Serien-Duell: Bilder ohne Herz</span></div>
       <div class="segment" id="e-serie">
-        <button data-wert="fragen" data-i18n="einst.serieFragen">Fragen</button><button data-wert="behalten" data-i18n="einst.serieBehalten">Behalten</button><button data-wert="rest" data-i18n="einst.serieRest">~ Rest</button><button data-wert="papierkorb" data-i18n="einst.serieLoeschen">Löschen</button>
+        <button data-wert="fragen" data-i18n="einst.serieFragen">Fragen</button><button data-wert="behalten" data-i18n="einst.serieBehalten">Behalten</button><button data-wert="vorschlagen" data-i18n="einst.serieVorschlagen">Löschwunsch</button>
       </div>
-      <small data-i18n="einst.serieText">Serien (Fotos derselben Kamera, wenige Sekunden auseinander) erscheinen nebeneinander. Was alle als „weg“ markieren, wird aussortiert. Bilder ohne Herz – sofern ein anderes Bild der Serie eines hat – bleiben, gehen nach „~ Rest“, werden gelöscht oder du entscheidest jedes Mal. „Löschen“ heißt: beim nächsten Schreibschritt in den Papierkorb des NAS, dort wiederherstellbar, bis das NAS ihn leert.</small>
+      <small data-i18n="einst.serieText">Serien (Fotos derselben Kamera, wenige Sekunden auseinander) erscheinen nebeneinander. „Weg“ ist ein Löschwunsch, wie ein Wisch nach unten. Bilder ohne Herz – sofern ein anderes Bild der Serie eines hat – bleiben, bekommen einen Löschwunsch, oder du entscheidest jedes Mal. Während der Show wird nichts aussortiert; entschieden wird in Ruhe in der Nachlese.</small>
     </div>
     <div class="feld">
       <label class="schalter"><span><b data-i18n="einst.weiter">Am Ordnerende weiter</b></span><input type="checkbox" id="e-weiter"></label>
@@ -832,7 +831,7 @@ function serieZeigen() {
     st.append(b);
     const teile = [];
     if (e.weg.length) teile.push(t("serie.aussortiert", { n: e.weg.length }));
-    if (e.ohne_herz.length) teile.push(t("serie.ohneHerz", { n: e.ohne_herz.length, was: e.entscheidung === "rest" ? t("serie.nachRest") : e.entscheidung === "papierkorb" ? t("serie.geloescht") :
+    if (e.ohne_herz.length) teile.push(t("serie.ohneHerz", { n: e.ohne_herz.length, was: e.entscheidung === "vorschlagen" ? t("serie.wunsch") :
       e.entscheidung === "behalten" ? t("serie.bleiben") : leiter ? t("serie.duEntscheidest") : t("serie.entscheidet", { name: z.leiter || t("allg.spielleiter") }) }));
     if (teile.length) st.append(" · " + teile.join(" · "));
   }
