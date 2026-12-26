@@ -138,6 +138,8 @@ class Bestand:
         self.zaehler: dict[str, int] = {}            # Ordner -> Dateien darunter (ohne ~ Rest)
         self.titelbild: dict[str, list] = {}         # Ordner -> bis zu 4 Vorschaubilder (sha), über den Ordner verteilt
         self.weg: set[str] = set()                   # aussortierte Inhalte: zählen nicht, Ordner ohne Rest verschwinden
+        self.weg_dateien: dict[int, dict] = {}       # aussortiert, aber noch am Ort: nur für die Nachlese (ansehen, zurückholen)
+        self.weg_kennung: dict[str, int] = {}
         self.sha_ordner: dict[str, list[str]] = {}   # Inhalt -> Ordner, in denen er liegt
         self.quizbilder: list[int] = []              # Fotos mit verlässlichem Jahr für „Wann war das?“
 
@@ -151,6 +153,7 @@ class Bestand:
         self.geladen = time.time()
         self.analyse.laden()
         dateien, ordner, sha_ordner, kennung_id = {}, {}, {}, {}
+        weg_dateien, weg_kennung = {}, {}
         bed = " OR ".join("pfad LIKE ?" for _ in self.wurzeln)
         with self._con() as con:
             for id_, pfad, sha, art, aufnahme, dauer, br, ho, mini, kamera in con.execute(
@@ -168,12 +171,15 @@ class Bestand:
                 if name.startswith("."):
                     continue
                 sha_ordner.setdefault(sha, []).append(eltern)
+                eintrag = dict(id=id_, pfad=pfad, sha=sha, art=art, aufnahme=aufnahme, dauer=dauer,
+                               breite=br, hoehe=ho, vorschau=vs, schnell=schnell, ordner=eltern, quelle=_quelle(name, kamera),
+                               a_sha=a_sha, schoen=self.analyse.schoen(pfad) if self.analyse.aktiv else True)
                 if sha in self.weg:
+                    if sha not in weg_kennung:
+                        weg_kennung[sha], weg_dateien[id_] = id_, eintrag
                     continue
                 kennung_id.setdefault(sha, id_)
-                dateien[id_] = dict(id=id_, pfad=pfad, sha=sha, art=art, aufnahme=aufnahme, dauer=dauer,
-                                    breite=br, hoehe=ho, vorschau=vs, schnell=schnell, ordner=eltern, quelle=_quelle(name, kamera),
-                                    a_sha=a_sha, schoen=self.analyse.schoen(pfad) if self.analyse.aktiv else True)
+                dateien[id_] = eintrag
                 ordner.setdefault(eltern, []).append(id_)
         for ids in ordner.values():
             ids.sort(key=lambda i: (dateien[i]["aufnahme"] or "9999", dateien[i]["pfad"]))
@@ -206,6 +212,7 @@ class Bestand:
         self.startbilder = random.Random(len(alle)).sample(alle, min(64, len(alle)))
         self.dateien, self.ordner, self.zaehler, self.titelbild = dateien, ordner, zaehler, titel
         self.sha_ordner, self.kennung_id = sha_ordner, kennung_id
+        self.weg_dateien, self.weg_kennung = weg_dateien, weg_kennung
         gesehen = set()
         self.quizbilder = []
         for i, d in dateien.items():
@@ -227,6 +234,14 @@ class Bestand:
                   dauer=None, ordner=d["ordner"], titel=None, jahr=str(quiz_jahr(d)), quelle=d["quelle"])
         self._gesichter([it])
         return it
+
+    def datei(self, id_: int) -> dict | None:
+        """Eine Datei – auch eine aussortierte, die noch am Ort liegt (für die Nachlese)."""
+        return self.dateien.get(id_) or self.weg_dateien.get(id_)
+
+    def finden(self, sha: str) -> dict | None:
+        i = self.kennung_id.get(sha)
+        return self.dateien.get(i) if i is not None else self.weg_dateien.get(self.weg_kennung.get(sha, -1))
 
     def weg_aendern(self, sha: str, weg: bool):
         """Aussortieren bzw. Zurücknehmen sofort in Zählern und Mosaiken berücksichtigen."""
@@ -457,7 +472,7 @@ class Medien:
         tmp.rename(ziel)
 
     async def holen(self, id_: int, poster=False) -> Path:
-        d = self.bestand.dateien[id_]
+        d = self.bestand.datei(id_)
         ziel = self.ziel(d, poster)
         if ziel.exists():
             os.utime(ziel)
@@ -509,6 +524,8 @@ class Bewertungen:
             con.execute("CREATE TABLE IF NOT EXISTS notizen (sha TEXT PRIMARY KEY, text TEXT, person TEXT, zeit TEXT, pfad TEXT)")
             # „noch zu bearbeiten“: vom Spielleiter markiert, um es später am Rechner nachzuarbeiten
             con.execute("CREATE TABLE IF NOT EXISTS markiert (sha TEXT PRIMARY KEY, person TEXT, zeit TEXT, pfad TEXT)")
+            # Nachlese: Löschwünsche, die man bewusst abgelehnt hat (gilt bis zu einem neueren Wunsch)
+            con.execute("CREATE TABLE IF NOT EXISTS behalten (sha TEXT PRIMARY KEY, person TEXT, zeit TEXT, pfad TEXT)")
             con.execute("""CREATE TABLE IF NOT EXISTS fortsetzen (
                 ordner TEXT PRIMARY KEY, sha TEXT, position INTEGER, anzahl INTEGER, zeit TEXT)""")
 
@@ -575,6 +592,23 @@ class Bewertungen:
     def zuruecknehmen(self, sha: str):
         with self._con() as con:
             con.execute("DELETE FROM aussortiert WHERE sha=?", (sha,))
+
+    def behalten(self, sha: str, person: str, pfad: str, an: bool = True):
+        with self._con() as con:
+            if an:
+                con.execute("INSERT OR REPLACE INTO behalten VALUES (?,?,?,?)",
+                            (sha, person, datetime.now().isoformat(timespec="seconds"), pfad))
+            else:
+                con.execute("DELETE FROM behalten WHERE sha=?", (sha,))
+
+    def nachlese_rohdaten(self) -> dict:
+        with self._con() as con:
+            return dict(
+                stimmen=con.execute("SELECT sha, person, wert, zeit, pfad FROM bewertungen ORDER BY zeit").fetchall(),
+                markiert=con.execute("SELECT sha, person, zeit, pfad FROM markiert").fetchall(),
+                aussortiert=con.execute("SELECT sha, person, zeit, pfad, ziel FROM aussortiert").fetchall(),
+                notizen=con.execute("SELECT sha, text, person, zeit, pfad FROM notizen WHERE text != ''").fetchall(),
+                behalten=dict(con.execute("SELECT sha, zeit FROM behalten").fetchall()))
 
     def aussortierte(self) -> set[str]:
         with self._con() as con:
@@ -1249,6 +1283,99 @@ class Raum:
             except Exception as e:  # der Takt darf nie sterben
                 print("Diaschau-Takt:", e, flush=True)
 
+    # ---------- Nachlese: am Tag danach in Ruhe Löschwünsche, Markierungen und Aussortiertes durchgehen ----------
+    NACHLESE_PERSON = "Nachlese"
+
+    def _nachlese_bild(self, sha: str, pfad: str) -> dict:
+        d = self.bestand.finden(sha)
+        name = pfad.rsplit("/", 1)[-1]
+        b = dict(sha=sha, pfad=pfad, name=name, ordner=pfad.rsplit("/", 1)[0] if "/" in pfad else "",
+                 id=None, art="bild", aufnahme=None, datum="", quelle="", klein=None, gross=None, video=None,
+                 drehung=0, gamma=1.0)
+        if d:
+            grad = self.medien.drehung.get(sha, 0) if d["art"] == "bild" else 0
+            g = round(self.medien.gamma.get(sha, 1.0), 2) if d["art"] == "bild" else 1.0
+            stand = f"d={grad}&g={g}"
+            b.update(id=d["id"], art=d["art"], aufnahme=d["aufnahme"], datum=_datum_text(d["aufnahme"]),
+                     quelle=d["quelle"], pfad=d["pfad"], name=d["pfad"].rsplit("/", 1)[-1], ordner=d["ordner"],
+                     drehung=grad, gamma=g)
+            if d["art"] == "video":
+                b.update(klein=f"/poster/{d['id']}.jpg", gross=f"/poster/{d['id']}.jpg", video=f"/video/{d['id']}.mp4")
+            else:
+                b.update(klein=f"/klein/{d['id']}.jpg?{stand}" if (grad or g != 1.0 or sha not in self.bestand.kennung_id)
+                         else f"/vorschau/{sha}.jpg", gross=f"/bild/{d['id']}.jpg?{stand}")
+        return b
+
+    def _noch_am_ort(self, sha: str) -> bool:
+        """Aussortiert, aber noch nicht vom Schreibschritt verschoben (dann lässt es sich einfach zurückholen)."""
+        d = self.bestand.finden(sha)
+        return bool(d) and f"/{REST}/" not in f"/{d['pfad']}" and "#recycle" not in d["pfad"]
+
+    def nachlese(self) -> dict:
+        """Alles, was die Nachlese-Seite braucht: je Bild Stimmen (mit Namen und Zeit), Markierung, Notiz,
+        Aussortierung, abgelehnte Löschwünsche. Sortieren und Filtern macht die Seite."""
+        roh = self.bewertungen.nachlese_rohdaten()
+        bilder: dict[str, dict] = {}
+
+        def bild(sha, pfad):
+            if sha not in bilder:
+                bilder[sha] = dict(self._nachlese_bild(sha, pfad), stimmen=[], markiert=None, notiz=None,
+                                   aussortiert=None, behalten=roh["behalten"].get(sha))
+            return bilder[sha]
+        for sha, person, wert, zeit, pfad in roh["stimmen"]:
+            bild(sha, pfad)["stimmen"].append(dict(person=person, wert=wert, zeit=zeit))
+        for sha, person, zeit, pfad in roh["markiert"]:
+            bild(sha, pfad)["markiert"] = dict(person=person, zeit=zeit)
+        for sha, text, person, zeit, pfad in roh["notizen"]:
+            bild(sha, pfad)["notiz"] = dict(text=text, person=person, zeit=zeit)
+        for sha, person, zeit, pfad, ziel in roh["aussortiert"]:
+            bild(sha, pfad)["aussortiert"] = dict(person=person, zeit=zeit, ziel=ziel or "rest",
+                                                  vorhanden=self._noch_am_ort(sha))
+        return dict(bilder=list(bilder.values()), adresse=self.adresse)
+
+    async def nachlese_aktion(self, m: dict) -> dict:
+        sha = str(m.get("sha", ""))
+        if not re.fullmatch(r"[0-9a-z]{16,80}", sha):
+            return dict(ok=False, fehler="sha")
+        d = self.bestand.finden(sha)
+        pfad = d["pfad"] if d else str(m.get("pfad", ""))[:1000]
+        wer, aktion = self.NACHLESE_PERSON, m.get("aktion")
+        if aktion in ("loeschen", "rest"):
+            # wie bisher: nichts wird sofort gelöscht; der Schreibschritt verschiebt später in Papierkorb bzw. „~ Rest“
+            self.bewertungen.aussortieren(sha, wer, pfad, "papierkorb" if aktion == "loeschen" else "rest")
+            self.bestand.weg_aendern(sha, True)
+        elif aktion == "zurueckholen":
+            self.bewertungen.zuruecknehmen(sha)
+            self.bestand.weg_aendern(sha, False)
+        elif aktion == "behalten":
+            self.bewertungen.behalten(sha, wer, pfad, an=bool(m.get("an", True)))
+        elif aktion == "markieren":
+            an = bool(m.get("an"))
+            (self.markiert.add if an else self.markiert.discard)(sha)
+            self.bewertungen.markieren(sha, an, wer, pfad)
+        elif aktion == "notiz":
+            text = " ".join(str(m.get("text", "")).split())[:300]
+            if text:
+                self.notizen[sha] = text
+            else:
+                self.notizen.pop(sha, None)
+            self.bewertungen.notieren(sha, text, wer, pfad)
+            if self.rueckschreiber:
+                self.rueckschreiber.anstossen()
+        elif aktion == "drehen" and d and d["art"] == "bild":
+            grad = (self.medien.drehung.get(sha, 0) + (90 if int(m.get("richtung", 1)) > 0 else -90)) % 360
+            self.medien.drehung[sha] = grad
+            self.bewertungen.drehen(sha, grad, wer, pfad)
+        elif aktion == "hell" and d and d["art"] == "bild":
+            g = round(max(0.3, min(3.0, float(m.get("gamma", 1)))), 2)
+            g = 1.0 if abs(g - 1) <= 0.03 else g
+            self.medien.gamma[sha] = g
+            self.bewertungen.hell(sha, g, wer, pfad)
+        else:
+            return dict(ok=False, fehler="aktion")
+        await self.senden()
+        return dict(ok=True, bild=self._nachlese_bild(sha, pfad))
+
     async def nachricht(self, ws, info: dict, m: dict):
         typ = m.get("typ")
         if typ in self.NUR_LEITER and (not info.get("kennung") or info.get("kennung") != self._leiter()):
@@ -1610,12 +1737,12 @@ def bauen(daten: Path, quellen: Path, wurzeln: list[str], port: int):
 
     async def medium(request):
         id_ = int(request.match_info["id"])
-        if id_ not in bestand.dateien:
+        if bestand.datei(id_) is None:
             raise web.HTTPNotFound()
         try:
             pfad = await medien.holen(id_, poster=request.path.startswith("/poster/"))
         except Exception as e:
-            print("Diaschau-Medium:", bestand.dateien[id_]["pfad"], e, flush=True)
+            print("Diaschau-Medium:", bestand.datei(id_)["pfad"], e, flush=True)
             raise web.HTTPNotFound()
         return web.FileResponse(pfad, headers={"Cache-Control": "max-age=86400"})
 
@@ -1662,6 +1789,21 @@ def bauen(daten: Path, quellen: Path, wurzeln: list[str], port: int):
 
     app = web.Application()
     app.router.add_get("/", seite("handy.html"))
+    app.router.add_get("/nachlese", seite("nachlese.html"))
+
+    async def nachlese_daten(request):
+        return web.json_response(raum.nachlese(), headers={"Cache-Control": "no-store"})
+
+    async def nachlese_aktion(request):
+        if request.content_type != "application/json":      # nur von der eigenen Seite (fetch mit JSON)
+            raise web.HTTPUnsupportedMediaType()
+        try:
+            m = await request.json()
+        except ValueError:
+            raise web.HTTPBadRequest()
+        return web.json_response(await raum.nachlese_aktion(m if isinstance(m, dict) else {}))
+    app.router.add_get("/nachlese/daten", nachlese_daten)
+    app.router.add_post("/nachlese/aktion", nachlese_aktion)
     app.router.add_get("/tv", seite("tv.html"))
     app.router.add_get("/ws", ws_handler)
     app.router.add_get(r"/bild/{id:\d+}.jpg", medium)
@@ -1670,10 +1812,10 @@ def bauen(daten: Path, quellen: Path, wurzeln: list[str], port: int):
 
     async def klein(request):
         id_ = int(request.match_info["id"])
-        if id_ not in bestand.dateien:
+        if bestand.datei(id_) is None:
             raise web.HTTPNotFound()
         try:
-            p = await asyncio.get_running_loop().run_in_executor(medien.pool, medien.klein, bestand.dateien[id_])
+            p = await asyncio.get_running_loop().run_in_executor(medien.pool, medien.klein, bestand.datei(id_))
         except Exception:
             raise web.HTTPNotFound()
         return web.FileResponse(p, headers={"Cache-Control": "max-age=86400"})

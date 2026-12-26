@@ -90,10 +90,11 @@ und hat zusätzlich:
 - **Blättern:** rechts tippen = weiter (2× = zehn weiter), links tippen = zurück (2× = zehn zurück, 3× = Anfang).
 - **Drehen:** unten links bzw. rechts tippen dreht ein Foto um 90°, dauerhaft; das Original bleibt unverändert.
 - **Noch zu bearbeiten 🔧:** oben in der Mitte tippen markiert ein Bild oder Video zum späteren Nacharbeiten am Rechner
-  (nochmal tippen hebt es auf). Alle sehen das 🔧, am Ende listet das Spielleiter-Handy die heute markierten Bilder
-  samt Notiz; dort lässt sich die Markierung auch wieder aufheben. Gespeichert in der Tabelle `markiert`.
+  (nochmal tippen hebt es auf). Alle sehen das 🔧; abarbeiten lässt es sich später in der Nachlese.
+  Gespeichert in der Tabelle `markiert`.
 - **Helligkeit:** unten in der Mitte antippen und waagrecht wischen (Gammakurve), dauerhaft gespeichert.
-- **Aussortieren:** nach unten wischen (mit „Rückgängig“). Aussortierte Bilder fehlen in künftigen Shows.
+- **Löschen vorschlagen:** nach unten wischen – wie alle anderen auch. Während der Show wird nichts aussortiert;
+  entschieden wird später in Ruhe in der Nachlese.
 - **Videos:** 10 s vor oder zurück, überspringen. Videos laufen sonst immer bis zum Ende.
 - **Pause** (tippen und halten, für alle): am Fernseher groß der QR-Code zum Mitmachen; der Spielleiter hat dann
   „Einstellungen“ (Anzeigedauer, Ken-Burns-Stärke, anonym bewerten, am Ordnerende weiter, Quiz, Serien, Sprache)
@@ -106,13 +107,25 @@ und hat zusätzlich:
 Im Warteraum zeigt der Fernseher unten eine animierte Kurzanleitung: sechs Mini-Handys führen nacheinander die
 Gesten vor (→ schön, ↑ Liebling, ← naja, ↓ löschen?, tippen und halten = Pause, zwei Finger = zoomen).
 
-**Wisch nach unten:** Der Spielleiter sortiert damit sofort aus (wie bisher). Alle anderen **schlagen Löschen vor**
-(gespeichert als Stimme −2, am Fernseher fliegt 🗑, sofern nicht anonym).
-- Der Spielleiter sieht am Handy beim Bild, wer Löschen vorgeschlagen hat, und kann gleich nach unten wischen.
-  Im verdeckten Spiel erst nach dem Aufdecken.
-- Am Ende der Show listet sein Handy alle noch offenen Vorschläge mit Vorschaubild auf, je mit „Löschen“
-  (→ aussortiert) oder „Behalten“. Löschen darf nur der Spielleiter.
+**Wisch nach unten:** Alle, auch der Spielleiter, **schlagen Löschen vor** (gespeichert als Stimme −2, am Fernseher
+fliegt 🗑, sofern nicht anonym). Während der Show wird nichts aussortiert – da sind Gäste da.
+- Der Spielleiter sieht am Handy beim Bild, wer Löschen vorgeschlagen hat (im verdeckten Spiel erst nach dem Aufdecken).
+- Am Ende der Show zeigt sein Handy nur eine Zusammenfassung („🗑 7 Löschwünsche · 🔧 3 zu bearbeiten“) und den
+  Link zur **Nachlese**.
 - Bei Videos gilt ein Vorschlag wie „naja“: Haben alle nach links oder unten gewischt, wird das Video übersprungen.
+
+## Nachlese (am Tag danach, am Laptop oder Tablet)
+
+`http://<server>/nachlese` – in Ruhe durchgehen, was beim Abend aufgefallen ist:
+- **Listen:** 🗑 Löschwünsche (nach Anzahl sortiert, mit Namen), 🔧 zu bearbeiten, ♻ aussortiert, ❤ Lieblinge, ✏️ Notizen;
+  eingrenzbar nach Abend, Person und Ordner/Datei.
+- **Große Ansicht** mit Zoom (Klick ins Bild), allen Stimmen samt Namen und Zeit, Datum, Quelle, Ordner und Notiz.
+- **Entscheiden:** 🗑 Löschen (Papierkorb des NAS), nach „~ Rest“, ✓ Behalten (der Wunsch ist erledigt, bis jemand
+  erneut Löschen vorschlägt), 🔧 markieren/erledigt, drehen, Helligkeit, Notiz – jeweils mit „Rückgängig“.
+- **Tasten:** ← → blättern, Entf löschen, R „~ Rest“, B behalten, M Markierung, Z zurückholen, Esc schließen.
+- Wie bisher wird nichts sofort gelöscht: Aussortiertes verschiebt erst der Schreibschritt (`rest`), mit Protokoll
+  und Rücknahme. Bis dahin lässt es sich in der Nachlese ansehen und zurückholen.
+- Abgelehnte Löschwünsche stehen in der Tabelle `behalten`; Aktionen aus der Nachlese tragen den Namen „Nachlese“.
 
 ## Spielmodus „Familiengeschmack“
 

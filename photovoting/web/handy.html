@@ -128,12 +128,6 @@
   #karte.markiert .mark { display: flex; background: #e0a020; color: #1a1a1a; }
   #karte.markiert .mark .wort { display: inline; }
   #karte.pause .mark { top: 80px; }          /* unter dem Pausentext „Angehalten von …“ */
-  #markiert-liste { display: none; flex-direction: column; gap: 10px; text-align: left; max-height: 40vh; overflow-y: auto; }
-  #markiert-liste .vs { display: flex; gap: 10px; align-items: center; background: rgba(255,255,255,.06); border-radius: 12px; padding: 8px; }
-  #markiert-liste .vs img { width: 84px; height: 64px; object-fit: cover; border-radius: 8px; flex: none; }
-  #markiert-liste .vs .wer { flex: 1; font-size: 14px; color: var(--leise); }
-  #markiert-liste .vs button { flex: none; padding: 10px 12px; border-radius: 10px; border: 0; font-size: 15px; }
-  #markiert-liste .vs.erledigt { opacity: .45; }
 
   /* Einstellungen */
   #einstellungen { padding: 8px 20px 20px; gap: 22px; overflow-y: auto; }
@@ -197,12 +191,10 @@
   #s-text b { color: var(--tinte); }
   .pausen-knoepfe button { flex: 1 1 40%; }
   #vorschlag-zeile { display: none; font-size: 16px; text-align: center; color: #e06040; padding: 2px 10px; }
-  #vorschlaege { display: none; flex-direction: column; gap: 10px; text-align: left; max-height: 55vh; overflow-y: auto; }
-  #vorschlaege .vs { display: flex; gap: 10px; align-items: center; background: rgba(255,255,255,.06); border-radius: 12px; padding: 8px; }
-  #vorschlaege .vs img { width: 84px; height: 64px; object-fit: cover; border-radius: 8px; flex: none; }
-  #vorschlaege .vs .wer { flex: 1; font-size: 14px; color: var(--leise); }
-  #vorschlaege .vs button { flex: none; padding: 10px 12px; border-radius: 10px; border: 0; font-size: 15px; }
-  #vorschlaege .vs.erledigt { opacity: .45; }
+  #nachlese-hinweis { display: none; background: rgba(255,255,255,.06); border-radius: 14px; padding: 14px; text-align: center; line-height: 1.5; }
+  #nachlese-hinweis b, #nachlese-hinweis span, #nachlese-hinweis a { display: block; }
+  #nachlese-hinweis span { color: var(--leise); font-size: 15px; margin-top: 4px; }
+  #nachlese-hinweis a { color: #e0a020; font-size: 18px; font-weight: 600; margin-top: 4px; word-break: break-all; }
   #notiz-zeile { font-size: 16px; text-align: center; font-style: italic; color: var(--tinte); line-height: 1.35;
     padding: 0 6px; display: none; }
 
@@ -467,8 +459,11 @@
   <section class="seite" id="ende">
     <h2 data-i18n="ende.fertig">Fertig!</h2>
     <p id="ende-text"></p>
-    <div id="vorschlaege"></div>
-    <div id="markiert-liste"></div>
+    <div id="nachlese-hinweis">
+      <b id="nl-zahlen"></b>
+      <span data-i18n="ende.nachleseText">In Ruhe ansehen und entscheiden – morgen am Laptop oder Tablet:</span>
+      <a id="nl-link" target="_blank" rel="noopener"></a>
+    </div>
     <button class="gross" id="neu" data-i18n="allg.andererOrdner">Anderen Ordner wählen</button>
   </section>
 </main>
@@ -784,7 +779,7 @@ function show() {
   nz.style.display = it.notiz && z.notizen_zeigen !== false ? "block" : "none";
   $("hilfen").style.display = z.angehalten_von ? "none" : "block";
   $("hilfe-spiel").style.display = spiel ? "flex" : "none";
-  $("hilfe-weg").textContent = z.ich && z.ich.leiter ? t("hilfe.wegLeiter") : t("hilfe.weg");
+  $("hilfe-weg").textContent = t("hilfe.weg");
   const vz = $("vorschlag-zeile"), vs = (z.ich && z.ich.loeschvorschlaege) || [];
   vz.textContent = vs.length ? t("show.vorschlagLeiter", { namen: vs.join(", ") }) : "";
   vz.style.display = vs.length ? "block" : "none";
@@ -1059,7 +1054,7 @@ function meldungenZeigen() {
     k.querySelector(".st-nein").style.opacity = Math.max(0, Math.min(1, -dx / 90));
     k.querySelector(".st-herz").style.opacity = Math.max(0, Math.min(1, -dy / 90 - Math.abs(dx) / 120));
     const weg = k.querySelector(".st-weg");
-    weg.textContent = z && z.ich && z.ich.leiter ? t("show.stempelWeg") : t("show.stempelVorschlag");
+    weg.textContent = t("show.stempelVorschlag");
     weg.style.opacity = Math.max(0, Math.min(1, dy / 90 - Math.abs(dx) / 120));
   };
   const haltenAbbrechen = () => { clearTimeout(halteTimer); ring.classList.remove("laeuft"); };
@@ -1203,16 +1198,8 @@ function meldungenZeigen() {
       if (fy <= 0.7 && (fx < 0.33 || fx > 0.67)) { tippen(fx < 0.33 ? "links" : "rechts"); kl(k, "zurueck"); k.style.transform = ""; return; }
     }
     let wert = 0;
-    if (dy > 100 && Math.abs(dy) > Math.abs(dx) && z.ich && z.ich.leiter) {   // Spielleiter: nach unten = aussortieren
-      const sha = z.item.sha;
-      kl(k, "flug"); k.style.transform = "translate(0,130%)"; k.style.opacity = 0;
-      if (navigator.vibrate) navigator.vibrate([20, 40, 20]);
-      senden({ typ: "aussortieren" });
-      rueckgaengig(sha);
-      setTimeout(() => { kl(k, "zurueck"); k.style.transform = ""; k.style.opacity = 1; }, 380);
-      return;
-    }
-    if (dy > 100 && Math.abs(dy) > Math.abs(dx)) wert = -2;     // alle anderen: nach unten = Löschen vorschlagen
+    // nach unten = Löschen vorschlagen – auch der Spielleiter; entschieden wird später in Ruhe in der Nachlese
+    if (dy > 100 && Math.abs(dy) > Math.abs(dx)) wert = -2;
     else if (dy < -80 && Math.abs(dy) > Math.abs(dx)) wert = 2;
     else if (dx > 80) wert = 1;
     else if (dx < -80) wert = -1;
@@ -1267,50 +1254,17 @@ function ende(e) {
     t("ende.bewertungen", { n: e.bewertet }), e.herzen + " ❤",
     e.fotograf ? t("ende.fotografKurz", { quelle: e.fotograf.quelle }) : "",
   ].filter(Boolean).join(" · ");
+  // Entschieden wird nicht jetzt (da sind Gäste da), sondern später in Ruhe in der Nachlese am Laptop/Tablet
   const leiter = !!(z && z.ich && z.ich.leiter);
-  markiertZeigen(e, leiter);
-  const box = $("vorschlaege"), liste = e.vorschlaege || [];
-  box.style.display = leiter && liste.length ? "flex" : "none";
-  box.innerHTML = "";
-  if (!leiter || !liste.length) return;
-  const kopf = document.createElement("b"); kopf.textContent = t("ende.vorschlaegeTitel", { n: liste.length }); box.appendChild(kopf);
-  liste.forEach((v) => {
-    const r = document.createElement("div"); r.className = "vs" + (v.weg || v.behalten ? " erledigt" : "");
-    const img = document.createElement("img"); img.src = v.klein; img.alt = "";
-    const wer = document.createElement("span"); wer.className = "wer";
-    wer.textContent = v.weg ? t("ende.vorschlagWeg") : v.behalten ? t("ende.vorschlagBehalten") : t("ende.vorschlagWer", { namen: v.wer.join(", ") });
-    r.append(img, wer);
-    if (!v.weg && !v.behalten) {
-      const ja = document.createElement("button"); ja.textContent = t("ende.vorschlagLoeschen");
-      ja.style.background = "#e06040"; ja.style.color = "#fff";
-      ja.onclick = () => senden({ typ: "aussortieren", sha: v.sha });
-      const nein = document.createElement("button"); nein.textContent = t("ende.vorschlagLassen");
-      nein.onclick = () => senden({ typ: "aussortieren", sha: v.sha, behalten: true });
-      r.append(ja, nein);
-    }
-    box.appendChild(r);
-  });
-}
-// Liste „noch zu bearbeiten“ am Ende (nur Spielleiter): dort auch wieder aufheben
-function markiertZeigen(e, leiter) {
-  const box = $("markiert-liste"), liste = e.markiert || [];
-  box.style.display = leiter && liste.length ? "flex" : "none";
-  box.innerHTML = "";
-  if (!leiter || !liste.length) return;
-  const kopf = document.createElement("b");
-  kopf.textContent = t("ende.markiertTitel", { n: liste.filter((v) => v.an !== false).length }); box.appendChild(kopf);
-  liste.forEach((v) => {
-    const aus = v.an === false;
-    const r = document.createElement("div"); r.className = "vs" + (aus ? " erledigt" : "");
-    const img = document.createElement("img"); img.src = v.klein; img.alt = "";
-    const was = document.createElement("span"); was.className = "wer";
-    was.textContent = aus ? t("ende.markiertAus") : v.notiz ? t("allg.zitat", { text: v.notiz }) : t("ende.markiertOhneNotiz");
-    const knopf = document.createElement("button");
-    knopf.textContent = aus ? t("ende.markiertWieder") : t("ende.markiertAufheben");
-    knopf.onclick = () => senden({ typ: "markieren", sha: v.sha, an: aus });
-    r.append(img, was, knopf);
-    box.appendChild(r);
-  });
+  const nw = (e.vorschlaege || []).length, nm = (e.markiert || []).length;
+  const box = $("nachlese-hinweis");
+  box.style.display = leiter && (nw || nm) ? "block" : "none";
+  if (leiter && (nw || nm)) {
+    $("nl-zahlen").textContent = [nw ? t("ende.wuensche", { n: nw }) : "", nm ? t("ende.zuBearbeiten", { n: nm }) : ""]
+      .filter(Boolean).join(" · ");
+    const url = (z.adresse || (location.origin + "/")) + "nachlese";
+    $("nl-link").textContent = url.replace(/^https?:\/\//, ""); $("nl-link").href = url;
+  }
 }
 $("neu").onclick = () => senden({ typ: "stopp" });
 
